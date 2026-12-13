@@ -19,7 +19,9 @@ const props = defineProps<{ condos: Condo[]; selectedId: string }>();
 const emit = defineEmits<{ changed: []; select: [string] }>();
 const units = ref<Unit[]>([]);
 const search = ref("");
-const modal = ref<"" | "condo" | "unit" | "delete">("");
+const modal = ref<"" | "condo" | "unit" | "delete" | "delete-unit">("");
+const detailTab = ref<"units" | "residents">("units");
+const pendingUnit = ref<Unit | null>(null);
 const editingCondo = ref<Condo | null>(null);
 const editingUnit = ref<Unit | null>(null);
 const form = ref<Record<string, string>>({});
@@ -150,9 +152,16 @@ async function saveUnit() {
     fail(err);
   }
 }
-async function deleteUnit(unit: Unit) {
+function askDeleteUnit(unit: Unit) {
+  pendingUnit.value = unit;
+  modal.value = "delete-unit";
+}
+async function doDeleteUnit() {
+  if (!pendingUnit.value) return;
   try {
-    await api(`/api/units/${unit.id}`, { method: "DELETE" });
+    await api(`/api/units/${pendingUnit.value.id}`, { method: "DELETE" });
+    modal.value = "";
+    pendingUnit.value = null;
     emit("changed");
     await loadDetail();
   } catch (err) {
@@ -172,7 +181,12 @@ async function deleteUnit(unit: Unit) {
     <div class="split">
       <div class="panel">
         <div v-if="condos.length === 0" class="empty">
-          {{ t("noCondoYet") }}
+          <p>{{ t("noCondoYet") }}</p>
+          <p style="margin-top: 12px">
+            <button type="button" class="btn primary" @click="openCondo(null)">
+              {{ t("newCondo") }}
+            </button>
+          </p>
         </div>
         <button
           v-for="condo in condos"
@@ -234,11 +248,41 @@ async function deleteUnit(unit: Unit) {
               {{ bpToPct(selected.interestBp) }}%
             </dd>
             <dt>{{ t("fractionSum") }}</dt>
-            <dd>{{ ppmToPct(fractionSum) }}%</dd>
+            <dd v-if="fractionSum !== 1000000">
+              <button
+                type="button"
+                class="exception-chip"
+                :title="t('fractionSumOff')"
+                @click="detailTab = 'units'"
+              >
+                <span class="dot error" />{{ t("fractionSum") }} ·
+                {{ ppmToPct(fractionSum) }}%
+              </button>
+            </dd>
+            <dd v-else>{{ ppmToPct(fractionSum) }}%</dd>
           </dl>
         </div>
 
-        <div class="panel">
+        <div class="detail-tabs">
+          <button
+            type="button"
+            class="tab"
+            :class="{ active: detailTab === 'units' }"
+            @click="detailTab = 'units'"
+          >
+            {{ t("units") }}
+          </button>
+          <button
+            type="button"
+            class="tab"
+            :class="{ active: detailTab === 'residents' }"
+            @click="detailTab = 'residents'"
+          >
+            {{ t("residents") }}
+          </button>
+        </div>
+
+        <div v-if="detailTab === 'units'" class="panel">
           <div class="panel-pad" style="padding-bottom: 0">
             <div class="section-title">
               <h2>{{ t("units") }}</h2>
@@ -251,7 +295,7 @@ async function deleteUnit(unit: Unit) {
               />
               <button
                 type="button"
-                class="btn primary small"
+                class="btn ghost small"
                 @click="openUnit(null)"
               >
                 {{ t("newUnit") }}
@@ -259,7 +303,12 @@ async function deleteUnit(unit: Unit) {
             </div>
           </div>
           <div v-if="units.length === 0" class="empty">
-            {{ t("emptyUnits") }}
+            <p>{{ t("emptyUnits") }}</p>
+            <p style="margin-top: 12px">
+              <button type="button" class="btn primary" @click="openUnit(null)">
+                {{ t("newUnit") }}
+              </button>
+            </p>
           </div>
           <div v-else class="table-wrap">
             <table>
@@ -287,7 +336,7 @@ async function deleteUnit(unit: Unit) {
                     <button
                       type="button"
                       class="btn link danger"
-                      @click="deleteUnit(unit)"
+                      @click="askDeleteUnit(unit)"
                     >
                       {{ t("delete") }}
                     </button>
@@ -299,12 +348,20 @@ async function deleteUnit(unit: Unit) {
         </div>
 
         <Residents
+          v-if="detailTab === 'residents'"
           :condo-id="selected.id"
           :units="units"
           @changed="emit('changed')"
         />
       </div>
-      <div v-else class="panel empty">{{ t("noCondoYet") }}</div>
+      <div v-else class="panel empty">
+        <p>{{ t("noCondoYet") }}</p>
+        <p style="margin-top: 12px">
+          <button type="button" class="btn primary" @click="openCondo(null)">
+            {{ t("newCondo") }}
+          </button>
+        </p>
+      </div>
     </div>
 
     <Modal
@@ -378,6 +435,22 @@ async function deleteUnit(unit: Unit) {
           {{ t("cancel") }}
         </button>
         <button type="button" class="btn primary" @click="deleteCondo">
+          {{ t("delete") }}
+        </button>
+      </div>
+    </Modal>
+
+    <Modal
+      v-if="modal === 'delete-unit'"
+      :title="t('delete')"
+      @close="modal = ''"
+    >
+      <p>{{ t("confirmDeleteUnit") }}</p>
+      <div class="form-actions" style="margin-top: 16px">
+        <button type="button" class="btn ghost" @click="modal = ''">
+          {{ t("cancel") }}
+        </button>
+        <button type="button" class="btn primary" @click="doDeleteUnit">
           {{ t("delete") }}
         </button>
       </div>

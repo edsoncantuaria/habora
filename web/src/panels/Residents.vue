@@ -94,7 +94,17 @@ async function remove(resident: Resident) {
       </div>
     </div>
     <div v-if="residents.length === 0" class="empty">
-      {{ t("emptyResidents") }}
+      <p>{{ t("emptyResidents") }}</p>
+      <p style="margin-top: 12px">
+        <button
+          type="button"
+          class="btn primary"
+          :disabled="units.length === 0"
+          @click="open(null)"
+        >
+          {{ t("newResident") }}
+        </button>
+      </p>
     </div>
     <div v-else class="table-wrap">
       <table>
