@@ -38,41 +38,66 @@ onMounted(async () => {
         </button>
       </p>
     </div>
-    <div class="metrics">
-      <div class="metric">
-        <p class="label">{{ t("dashCondos") }}</p>
-        <p class="value">{{ dash.condos }}</p>
+    <template v-else>
+      <div class="page-head">
+        <h1>{{ t("todayTitle") }}</h1>
+        <span class="spacer" />
+        <button type="button" class="btn primary" @click="emit('go', 'fees')">
+          {{ t("seeFees") }}
+        </button>
       </div>
-      <div class="metric">
-        <p class="label">{{ t("dashUnits") }}</p>
-        <p class="value">{{ dash.units }}</p>
+      <p class="hint summary-line">
+        {{ t("dashCondos") }} {{ dash.condos }} · {{ t("dashUnits") }}
+        {{ dash.units }} · {{ t("dashResidents") }} {{ dash.residents }} ·
+        {{ t("dashOpenFees") }} {{ money(dash.openFeesCents) }}
+      </p>
+      <div
+        v-if="
+          dash.overdueCount ||
+          dash.ticketsOpen ||
+          dash.packagesWaiting ||
+          dash.visitorsInside
+        "
+        class="exception-row"
+      >
+        <button
+          v-if="dash.overdueCount"
+          type="button"
+          class="exception-chip"
+          @click="emit('go', 'fees')"
+        >
+          <span class="dot error" />{{ t("dashOverdue") }} ·
+          {{ dash.overdueCount }}
+        </button>
+        <button
+          v-if="dash.ticketsOpen"
+          type="button"
+          class="exception-chip"
+          @click="emit('go', 'tickets')"
+        >
+          <span class="dot warn" />{{ t("dashTickets") }} ·
+          {{ dash.ticketsOpen }}
+        </button>
+        <button
+          v-if="dash.packagesWaiting"
+          type="button"
+          class="exception-chip"
+          @click="emit('go', 'gate')"
+        >
+          <span class="dot warn" />{{ t("dashPackages") }} ·
+          {{ dash.packagesWaiting }}
+        </button>
+        <button
+          v-if="dash.visitorsInside"
+          type="button"
+          class="exception-chip"
+          @click="emit('go', 'gate')"
+        >
+          <span class="dot" />{{ t("dashVisitors") }} ·
+          {{ dash.visitorsInside }}
+        </button>
       </div>
-      <div class="metric">
-        <p class="label">{{ t("dashResidents") }}</p>
-        <p class="value">{{ dash.residents }}</p>
-      </div>
-      <div class="metric">
-        <p class="label">{{ t("dashOpenFees") }}</p>
-        <p class="value">{{ money(dash.openFeesCents) }}</p>
-      </div>
-      <div class="metric">
-        <p class="label">{{ t("dashOverdue") }}</p>
-        <p class="value accent">{{ dash.overdueCount }}</p>
-      </div>
-      <div class="metric">
-        <p class="label">{{ t("dashTickets") }}</p>
-        <p class="value">{{ dash.ticketsOpen }}</p>
-      </div>
-      <div class="metric">
-        <p class="label">{{ t("dashPackages") }}</p>
-        <p class="value">{{ dash.packagesWaiting }}</p>
-      </div>
-      <div class="metric">
-        <p class="label">{{ t("dashVisitors") }}</p>
-        <p class="value">{{ dash.visitorsInside }}</p>
-      </div>
-    </div>
-    <div class="grid-2">
+      <p v-else class="hint">{{ t("todayEmpty") }}</p>
       <div class="panel panel-pad">
         <h2>{{ t("reportTitle") }}</h2>
         <dl class="kv" style="margin-top: 12px">
@@ -85,21 +110,27 @@ onMounted(async () => {
             {{ money(dash.monthReceivedCents - dash.monthExpensesCents) }}
           </dd>
         </dl>
-      </div>
-      <div class="panel panel-pad">
-        <h2>{{ t("nextAssembly") }}</h2>
-        <p v-if="dash.nextAssembly" style="margin-top: 12px">
-          <strong>{{ dash.nextAssembly.title }}</strong><br />
+        <p v-if="dash.nextAssembly" style="margin-top: 16px">
+          <strong
+            >{{ t("nextAssembly") }}: {{ dash.nextAssembly.title }}</strong
+          >
           <span class="hint">
-            {{ dash.nextAssembly.condoName }} ·
+            · {{ dash.nextAssembly.condoName }} ·
             {{ isoToBr(dash.nextAssembly.heldOn) }}
           </span>
         </p>
-        <p v-else class="hint" style="margin-top: 12px">
+        <p v-else class="hint" style="margin-top: 16px">
           {{ t("emptyAssemblies") }}
+          <button
+            type="button"
+            class="btn link"
+            @click="emit('go', 'assemblies')"
+          >
+            {{ t("tabAssemblies") }}
+          </button>
         </p>
       </div>
-    </div>
+    </template>
   </div>
   <p v-else class="hint">{{ t("loading") }}</p>
 </template>

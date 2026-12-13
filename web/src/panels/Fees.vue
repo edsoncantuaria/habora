@@ -94,7 +94,10 @@ async function generate() {
         },
       },
     );
-    toast(`${data.created} · ${data.skipped}`);
+    toast(`${data.created} · ${data.skipped}`, "ok", {
+      label: t("seeOpenFees"),
+      run: () => (statusFilter.value = "open"),
+    });
     modal.value = "";
     await load();
   } catch (err) {
@@ -274,7 +277,15 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
             </td>
           </tr>
           <tr v-if="filtered.length === 0">
-            <td colspan="7" class="empty">{{ t("generateFees") }}</td>
+            <td colspan="7" class="empty">
+              <button
+                type="button"
+                class="btn primary"
+                @click="modal = 'generate'"
+              >
+                {{ t("generateFees") }}
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>

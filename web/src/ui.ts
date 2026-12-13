@@ -1,16 +1,24 @@
 import { reactive } from "vue";
 import { localeState } from "./i18n";
 
-export const toastState = reactive<{ message: string; kind: string }>({
-  message: "",
-  kind: "ok",
-});
+export const toastState = reactive<{
+  message: string;
+  kind: string;
+  actionLabel: string;
+  action: (() => void) | null;
+}>({ message: "", kind: "ok", actionLabel: "", action: null });
 let toastTimer = 0;
-export function toast(message: string, kind: "ok" | "error" = "ok"): void {
+export function toast(
+  message: string,
+  kind: "ok" | "error" = "ok",
+  action?: { label: string; run: () => void },
+): void {
   toastState.message = message;
   toastState.kind = kind;
+  toastState.actionLabel = action?.label ?? "";
+  toastState.action = action?.run ?? null;
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (toastState.message = ""), 4200);
+  toastTimer = window.setTimeout(() => (toastState.message = ""), 6000);
 }
 export function fail(err: unknown): void {
   toast(err instanceof Error ? err.message : String(err), "error");

@@ -2,6 +2,8 @@
 
 I run my condominiums in Mevra: condos, units and residents with photos, monthly dues split by ideal fraction, charging in 1–12 installments (partial amounts allowed), delinquency with configurable fine and interest, assemblies with agenda, per-unit voting and minutes, maintenance tickets with photos, front-desk visitor and package logs, and monthly accounting.
 
+The home opens on Today at the condo: only exceptions that need attention, one dues call to action, account in a menu and actionable toasts.
+
 ![Mevra landing](capturas/landing-1440.png)
 ![My charges and delinquency](capturas/cobrancas-1440.png)
 ![My charges on mobile](capturas/cobrancas-390.png)
