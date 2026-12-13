@@ -1,4 +1,15 @@
 export const pt: Record<string, string> = {
+  facadeEyebrow: "A fachada do condomínio · taxa, assembleia e portaria",
+  facadeSub:
+    "Cada janela é uma unidade: a taxa rateada pela fração ideal acende quando paga.",
+  facadeHint:
+    "Toque numa janela para alternar o estado da taxa na demonstração.",
+  receivedLabel: "Recebido no mês",
+  demoTag: "demonstração",
+  floor0: "Térreo · Portaria",
+  floor1: "1º andar · Rateio",
+  floor2: "2º andar · Cobrança",
+  floor3: "Cobertura · Contas",
   tagline:
     "Taxa rateada pela fração ideal, assembleia com voto e portaria no mesmo lugar.",
   heroTitle: "Fechamento do mês do condomínio sem planilha solta.",

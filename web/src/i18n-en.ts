@@ -1,4 +1,14 @@
 export const en: Record<string, string> = {
+  facadeEyebrow: "The condo facade · fees, assemblies and gate",
+  facadeSub:
+    "Each window is a unit: the fee split by ideal fraction lights up when paid.",
+  facadeHint: "Tap a window to cycle the fee status in the demo.",
+  receivedLabel: "Received this month",
+  demoTag: "demo",
+  floor0: "Ground floor · Gate",
+  floor1: "1st floor · Fee split",
+  floor2: "2nd floor · Billing",
+  floor3: "Rooftop · Accounts",
   tagline:
     "Dues split by ideal fraction, assemblies with votes and front desk in one place.",
   heroTitle: "Condo month closing without loose spreadsheets.",

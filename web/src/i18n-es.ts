@@ -1,4 +1,15 @@
 export const es: Record<string, string> = {
+  facadeEyebrow: "La fachada del condominio · cuota, asamblea y portería",
+  facadeSub:
+    "Cada ventana es una unidad: la cuota prorrateada por fracción ideal se enciende al pagar.",
+  facadeHint:
+    "Toque una ventana para alternar el estado de la cuota en la demostración.",
+  receivedLabel: "Recibido en el mes",
+  demoTag: "demostración",
+  floor0: "Planta baja · Portería",
+  floor1: "1.er piso · Prorrateo",
+  floor2: "2.º piso · Cobro",
+  floor3: "Azotea · Cuentas",
   tagline:
     "Cuota repartida por fracción ideal, asamblea con voto y portería en el mismo lugar.",
   heroTitle: "Cierre del mes del condominio sin planillas sueltas.",
