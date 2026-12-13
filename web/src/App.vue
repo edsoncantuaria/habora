@@ -5,7 +5,8 @@ import Auth from "./Auth.vue";
 import Landing from "./Landing.vue";
 import Logo from "./components/Logo.vue";
 import Picker from "./components/Picker.vue";
-import { LOCALES, localeState, setLocale, t, type Locale } from "./i18n";
+import LanguagePicker from "./components/LanguagePicker.vue";
+import { localeState, setLocale, t, type Locale } from "./i18n";
 import Accounts from "./panels/Accounts.vue";
 import Assemblies from "./panels/Assemblies.vue";
 import Condos from "./panels/Condos.vue";
@@ -134,11 +135,10 @@ onMounted(async () => {
           />
         </div>
         <div class="locale-picker">
-          <Picker
-            :model-value="localeState.locale"
+          <LanguagePicker
+            :value="localeState.locale"
             :label="t('language')"
-            :options="LOCALES"
-            @update:model-value="(v: string) => setLocale(v as Locale)"
+            @change="(v: string) => setLocale(v as Locale)"
           />
         </div>
         <div class="user-chip">
