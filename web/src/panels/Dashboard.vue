@@ -43,7 +43,7 @@ onMounted(async () => {
         <h1>{{ t("todayTitle") }}</h1>
         <span class="spacer" />
         <button type="button" class="btn primary" @click="emit('go', 'fees')">
-          {{ t("seeFees") }}
+          {{ dash.openFeesCount ? t("seeFees") : t("generateFees") }}
         </button>
       </div>
       <p class="hint summary-line">
