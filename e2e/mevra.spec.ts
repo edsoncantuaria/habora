@@ -55,7 +55,10 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await expect(page.getByText("Marina Duarte")).toBeVisible();
 
   await page.getByRole("button", { name: "Cobranças" }).first().click();
-  await page.getByRole("button", { name: "Gerar taxas do mês" }).first().click();
+  await page
+    .getByRole("button", { name: "Gerar taxas do mês" })
+    .first()
+    .click();
   await page.getByLabel("Orçamento do mês (R$)").fill("4.000,00");
   await page.getByRole("button", { name: "Gerar pelo rateio" }).click();
   await expect(page.getByText("R$ 1.000,00").first()).toBeVisible();
