@@ -26,6 +26,7 @@ const tab = ref("home");
 const condos = ref<Condo[]>([]);
 const selectedCondoId = ref(localStorage.getItem("mevra-condo") ?? "");
 const moreOpen = ref(false);
+const accountOpen = ref(false);
 
 const TABS = [
   "home",
@@ -141,13 +142,34 @@ onMounted(async () => {
             @change="(v: string) => setLocale(v as Locale)"
           />
         </div>
-        <div class="user-chip">
-          <strong>{{ me.user.name }}</strong>
-          {{ me.user.email }}
-        </div>
-        <button type="button" class="btn ghost" @click="logout">
-          {{ t("logout") }}
-        </button>
+        <span class="menu-wrap">
+          <button
+            type="button"
+            class="btn ghost"
+            aria-haspopup="menu"
+            :aria-expanded="accountOpen"
+            :aria-label="t('accountActions')"
+            @click="accountOpen = !accountOpen"
+          >
+            <strong>{{ me.user.name }}</strong> …
+          </button>
+          <span v-if="accountOpen" class="menu-pop" role="menu">
+            <span class="menu-note">{{ me.user.email }}</span>
+            <button
+              type="button"
+              role="menuitem"
+              @click="
+                accountOpen = false;
+                go('plan');
+              "
+            >
+              {{ t("tabPlan") }}
+            </button>
+            <button type="button" role="menuitem" @click="logout">
+              {{ t("logout") }}
+            </button>
+          </span>
+        </span>
       </div>
       <nav class="tabs" aria-label="Mevra">
         <button
@@ -227,6 +249,17 @@ onMounted(async () => {
     :class="toastState.kind"
     role="status"
   >
-    {{ toastState.message }}
+    <span>{{ toastState.message }}</span>
+    <button
+      v-if="toastState.action"
+      type="button"
+      class="toast-action"
+      @click="
+        toastState.action?.();
+        toastState.message = '';
+      "
+    >
+      {{ toastState.actionLabel }}
+    </button>
   </div>
 </template>
