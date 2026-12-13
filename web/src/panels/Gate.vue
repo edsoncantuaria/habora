@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
 import Picker from "../components/Picker.vue";
+import RowMenu from "../components/RowMenu.vue";
 import { t } from "../i18n";
 import type { Unit } from "../types";
 import { dateTime, fail } from "../ui";
@@ -110,6 +111,15 @@ const unitOptions = () =>
   <div>
     <div class="page-head">
       <h1>{{ t("tabGate") }}</h1>
+      <span class="spacer" />
+      <RowMenu
+        :label="t('registerEntry')"
+        button-class="btn primary"
+        :items="[
+          { label: t('newVisitor'), run: () => (modal = 'visitor') },
+          { label: t('newPackage'), run: () => (modal = 'package') },
+        ]"
+      />
     </div>
     <div class="stack">
       <div class="panel">
@@ -117,17 +127,19 @@ const unitOptions = () =>
           <div class="section-title">
             <h2>{{ t("visitors") }}</h2>
             <span class="spacer" />
+          </div>
+        </div>
+        <div v-if="visitors.length === 0" class="empty">
+          <p>{{ t("emptyVisitors") }}</p>
+          <p style="margin-top: 12px">
             <button
               type="button"
-              class="btn primary small"
+              class="btn primary"
               @click="modal = 'visitor'"
             >
               {{ t("newVisitor") }}
             </button>
-          </div>
-        </div>
-        <div v-if="visitors.length === 0" class="empty">
-          {{ t("emptyVisitors") }}
+          </p>
         </div>
         <div v-else class="table-wrap">
           <table>
@@ -191,18 +203,20 @@ const unitOptions = () =>
           <div class="section-title">
             <h2>{{ t("packages") }}</h2>
             <span class="spacer" />
+          </div>
+        </div>
+        <div v-if="packages.length === 0" class="empty">
+          <p>{{ t("emptyPackages") }}</p>
+          <p style="margin-top: 12px">
             <button
               type="button"
-              class="btn primary small"
+              class="btn primary"
               :disabled="units.length === 0"
               @click="modal = 'package'"
             >
               {{ t("newPackage") }}
             </button>
-          </div>
-        </div>
-        <div v-if="packages.length === 0" class="empty">
-          {{ t("emptyPackages") }}
+          </p>
         </div>
         <div v-else class="table-wrap">
           <table>

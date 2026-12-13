@@ -1129,3 +1129,19 @@ tr.selected td {
   color: inherit;
   white-space: nowrap;
 }
+
+/* Abas dentro do detalhe (Unidades / Moradores): mesmo filete carmim da aba ativa */
+.detail-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.detail-tabs::-webkit-scrollbar {
+  display: none;
+}
+.menu-pop button.danger {
+  color: var(--error);
+}

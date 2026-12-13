@@ -222,6 +222,11 @@ export const en: Record<string, string> = {
   loading: "Loading…",
   confirm: "Confirm",
   close: "Close",
+  moreActions: "More actions",
+  registerEntry: "Register",
+  confirmCancelFee: "Cancel this fee?",
+  confirmDeleteUnit: "Delete this unit and its residents?",
+  fractionSumOff: "Ideal fractions do not add up to 100%",
   allStatuses: "All statuses",
   of: "of",
 };

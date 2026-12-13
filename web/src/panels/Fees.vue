@@ -4,6 +4,7 @@ import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
 import Modal from "../components/Modal.vue";
 import Picker from "../components/Picker.vue";
+import RowMenu from "../components/RowMenu.vue";
 import { t } from "../i18n";
 import type { Charge, Fee } from "../types";
 import {
@@ -37,7 +38,9 @@ const delinquency = ref<
 >([]);
 const competence = ref(currentCompetenceBr());
 const statusFilter = ref("all");
-const modal = ref<"" | "generate" | "charge" | "pay" | "history">("");
+const modal = ref<"" | "generate" | "charge" | "pay" | "history" | "cancel">(
+  "",
+);
 const activeFee = ref<Fee | null>(null);
 const budget = ref("");
 const payAmount = ref("");
@@ -131,9 +134,15 @@ async function registerPayment() {
     fail(err);
   }
 }
-async function cancelFee(fee: Fee) {
+function askCancelFee(fee: Fee) {
+  activeFee.value = fee;
+  modal.value = "cancel";
+}
+async function doCancelFee() {
+  if (!activeFee.value) return;
   try {
-    await api(`/api/fees/${fee.id}/cancel`, { method: "POST" });
+    await api(`/api/fees/${activeFee.value.id}/cancel`, { method: "POST" });
+    modal.value = "";
     await load();
   } catch (err) {
     fail(err);
@@ -185,22 +194,22 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
 
     <div class="panel" style="margin-bottom: 16px">
       <div class="summary-strip">
-        <div class="item">
-          <p class="label">{{ t("summaryOpen") }}</p>
-          <p class="value">{{ money(summary.openCents) }}</p>
-        </div>
-        <div class="item">
-          <p class="label">{{ t("summaryOverdue") }}</p>
-          <p class="value" style="color: var(--error)">
-            {{ money(summary.overdueCents) }}
-          </p>
-        </div>
-        <div class="item">
-          <p class="label">{{ t("summaryPaid") }}</p>
-          <p class="value" style="color: var(--ok)">
-            {{ money(summary.paidCents) }}
-          </p>
-        </div>
+        <button
+          v-if="summary.overdueCount > 0"
+          type="button"
+          class="exception-chip"
+          @click="statusFilter = 'overdue'"
+        >
+          <span class="dot error" />{{ t("summaryOverdue") }} ·
+          {{ summary.overdueCount }} · {{ money(summary.overdueCents) }}
+        </button>
+        <p v-else class="hint">
+          {{ t("summaryOverdue") }}: {{ money(summary.overdueCents) }}
+        </p>
+        <p class="hint summary-line">
+          {{ t("summaryOpen") }} {{ money(summary.openCents) }} ·
+          {{ t("summaryPaid") }} {{ money(summary.paidCents) }}
+        </p>
       </div>
     </div>
 
@@ -252,26 +261,34 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
                 >
                   {{ t("charge") }}
                 </button>
-                <button
-                  type="button"
-                  class="btn link"
-                  @click="
-                    activeFee = fee;
-                    payAmount = moneyInput(fee.remainingCents);
-                    modal = 'pay';
-                  "
-                >
-                  {{ t("registerPayment") }}
-                </button>
-                <button
-                  type="button"
-                  class="btn link danger"
-                  @click="cancelFee(fee)"
-                >
-                  {{ t("cancelFee") }}
-                </button>
+                <RowMenu
+                  :items="[
+                    {
+                      label: t('registerPayment'),
+                      run: () => {
+                        activeFee = fee;
+                        payAmount = moneyInput(fee.remainingCents);
+                        modal = 'pay';
+                      },
+                    },
+                    {
+                      label: t('chargesHistory'),
+                      run: () => openHistory(fee),
+                    },
+                    {
+                      label: t('cancelFee'),
+                      danger: true,
+                      run: () => askCancelFee(fee),
+                    },
+                  ]"
+                />
               </template>
-              <button type="button" class="btn link" @click="openHistory(fee)">
+              <button
+                v-else
+                type="button"
+                class="btn link"
+                @click="openHistory(fee)"
+              >
                 {{ t("chargesHistory") }}
               </button>
             </td>
@@ -342,6 +359,22 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
           <button type="submit" class="btn primary">{{ t("generate") }}</button>
         </div>
       </form>
+    </Modal>
+
+    <Modal
+      v-if="modal === 'cancel' && activeFee"
+      :title="t('cancelFee')"
+      @close="modal = ''"
+    >
+      <p>{{ t("confirmCancelFee") }}</p>
+      <div class="form-actions" style="margin-top: 16px">
+        <button type="button" class="btn ghost" @click="modal = ''">
+          {{ t("cancel") }}
+        </button>
+        <button type="button" class="btn primary" @click="doCancelFee">
+          {{ t("cancelFee") }}
+        </button>
+      </div>
     </Modal>
 
     <ChargeModal

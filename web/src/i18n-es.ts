@@ -223,6 +223,11 @@ export const es: Record<string, string> = {
   loading: "Cargando…",
   confirm: "Confirmar",
   close: "Cerrar",
+  moreActions: "Más acciones",
+  registerEntry: "Registrar",
+  confirmCancelFee: "¿Cancelar esta cuota?",
+  confirmDeleteUnit: "¿Eliminar esta unidad y sus residentes?",
+  fractionSumOff: "La suma de fracciones ideales no es 100%",
   allStatuses: "Todos los estados",
   of: "de",
 };
