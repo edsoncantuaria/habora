@@ -108,12 +108,18 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
 
   await page.getByRole("button", { name: "Portaria" }).first().click();
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
-  await page.getByRole("button", { name: "Registrar visitante" }).first().click();
+  await page
+    .getByRole("button", { name: "Registrar visitante" })
+    .first()
+    .click();
   await page.getByLabel("Nome do visitante").fill("Carlos Entregador");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Carlos Entregador")).toBeVisible();
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
-  await page.getByRole("button", { name: "Registrar encomenda" }).first().click();
+  await page
+    .getByRole("button", { name: "Registrar encomenda" })
+    .first()
+    .click();
   await page.getByLabel("Descrição da encomenda").fill("Caixa média");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Caixa média")).toBeVisible();
