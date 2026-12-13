@@ -10,16 +10,16 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
     page.getByRole("heading", { name: /fecho o mês/i }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Abrir minha administradora" })
+    .getByRole("button", { name: "Abrir administradora" })
     .first()
     .click();
-  await page.getByLabel("Meu nome").fill("Edson Exemplo");
+  await page.getByLabel("Nome").fill("Edson Exemplo");
   await page
-    .getByLabel("Nome da minha administradora")
+    .getByLabel("Nome da administradora")
     .fill("Administradora Exemplo");
-  await page.getByLabel("Meu e-mail").fill(email);
-  await page.getByLabel("Minha senha").fill("senha-forte-1");
-  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("senha-forte-1");
+  await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(
     page.getByRole("button", { name: "Condomínios" }).first(),
   ).toBeVisible();
@@ -123,7 +123,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await page.getByLabel("Valor (R$)").fill("300,00");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Equipe de limpeza")).toBeVisible();
-  await expect(page.getByText("Minha prestação de contas")).toBeVisible();
+  await expect(page.getByText("Prestação de contas")).toBeVisible();
 
   await page.getByRole("button", { name: "Início" }).first().click();
   await expect(
@@ -132,7 +132,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await expect(
     page.getByRole("button", { name: "Ver taxas do mês" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Meu plano" }).first().click();
+  await page.getByRole("button", { name: "Plano" }).first().click();
   await expect(page.getByText("Profissional").first()).toBeVisible();
 });
 

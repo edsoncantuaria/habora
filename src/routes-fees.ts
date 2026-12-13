@@ -43,7 +43,7 @@ function getFee(c: Ctx, feeId: string): FeeRow {
     feeId,
     session(c).companyId,
   );
-  if (!row) throw new HttpError(404, "Eu não encontrei essa taxa.");
+  if (!row) throw new HttpError(404, "Taxa não encontrada.");
   return row;
 }
 function decorate(c: Ctx, fee: FeeRow) {
@@ -101,7 +101,7 @@ export function feeRoutes(app: App): void {
     const input = await body<{ competence?: unknown; totalCents?: unknown }>(c);
     const competence = requireText(input.competence, "a competência", 7);
     if (!isCompetence(competence))
-      throw new HttpError(400, "Minha competência é no formato AAAA-MM.");
+      throw new HttpError(400, "A competência é no formato AAAA-MM.");
     const totalCents = requireInt(
       input.totalCents,
       "o orçamento do mês em centavos",
@@ -113,14 +113,11 @@ export function feeRoutes(app: App): void {
       condo.id,
     );
     if (units.length === 0)
-      throw new HttpError(
-        400,
-        "Eu cadastro as unidades antes de gerar a taxa.",
-      );
+      throw new HttpError(400, "Cadastre as unidades antes de gerar a taxa.");
     if (units.every((u) => u.fractionPpm === 0))
       throw new HttpError(
         400,
-        "Eu informo a fração ideal das unidades para fazer o rateio.",
+        "Informe a fração ideal das unidades para fazer o rateio.",
       );
     const shares = apportion(
       totalCents,
@@ -161,7 +158,7 @@ export function feeRoutes(app: App): void {
   app.post("/api/fees/:id/charge", async (c: Ctx) => {
     const fee = getFee(c, param(c, "id"));
     if (fee.status !== "open")
-      throw new HttpError(409, "Eu só cobro taxa em aberto.");
+      throw new HttpError(409, "Só é possível cobrar taxa em aberto.");
     const view = decorate(c, fee);
     const input = await body<{
       provider?: unknown;
@@ -197,7 +194,10 @@ export function feeRoutes(app: App): void {
   app.post("/api/fees/:id/payments", async (c: Ctx) => {
     const fee = getFee(c, param(c, "id"));
     if (fee.status !== "open")
-      throw new HttpError(409, "Eu só registro recebimento em taxa em aberto.");
+      throw new HttpError(
+        409,
+        "Só é possível registrar recebimento em taxa em aberto.",
+      );
     const view = decorate(c, fee);
     const input = await body<{ amountCents?: unknown; method?: unknown }>(c);
     const amountCents = requireInt(
@@ -216,7 +216,10 @@ export function feeRoutes(app: App): void {
   app.post("/api/fees/:id/cancel", (c: Ctx) => {
     const fee = getFee(c, param(c, "id"));
     if (fee.paidCents > 0)
-      throw new HttpError(409, "Eu não cancelo taxa com recebimento lançado.");
+      throw new HttpError(
+        409,
+        "Taxa com recebimento lançado não pode ser cancelada.",
+      );
     deps(c).db.run("UPDATE fees SET status = 'cancelled' WHERE id = ?", fee.id);
     return c.json({ fee: decorate(c, getFee(c, fee.id)) });
   });

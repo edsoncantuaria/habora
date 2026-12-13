@@ -1,19 +1,19 @@
 # Mevra
 
-Eu administro os meus condomínios na Mevra: condomínios, unidades e moradores com foto, taxa condominial com rateio por fração ideal, cobrança de 1 a 12 vezes (com pagamento parcial), inadimplência com multa e juros configuráveis, assembleias com pauta, votação por unidade e ata, ocorrências com foto, portaria com visitantes e encomendas e prestação de contas mensal.
+Condomínios na Mevra: condomínios, unidades e moradores com foto, taxa condominial com rateio por fração ideal, cobrança de 1 a 12 vezes (com pagamento parcial), inadimplência com multa e juros configuráveis, assembleias com pauta, votação por unidade e ata, ocorrências com foto, portaria com visitantes e encomendas e prestação de contas mensal.
 
 ![Landing da Mevra](capturas/landing-1440.png)
-![Minhas cobranças e inadimplência](capturas/cobrancas-1440.png)
-![Minhas cobranças no celular](capturas/cobrancas-390.png)
+![Cobranças e inadimplência](capturas/cobrancas-1440.png)
+![Cobranças no celular](capturas/cobrancas-390.png)
 
-## O que eu faço nela
+## Funcionalidades
 
-- Cadastro condomínios com foto, dia de vencimento, multa (%) e juros ao mês (%); unidades com bloco e fração ideal; moradores (proprietários e inquilinos) com foto e contato.
-- Informo o orçamento do mês e gero as taxas rateadas pela fração ideal, centavo a centavo, com resto distribuído de forma determinística. Gerar de novo a mesma competência nunca duplica a taxa da unidade.
-- Cobro qualquer taxa em aberto, inteira ou em parte: Pix copia-e-cola (código EMV real com CRC), checkout Stripe ou Mercado Pago de 1 a 12 vezes, com webhooks assinados e idempotentes. Recebimento fora do sistema eu registro na mão e a taxa quita.
-- Acompanho a inadimplência por unidade, com multa e juros pro-rata aplicados automaticamente.
-- Marco assembleias com pauta, abro a votação por unidade (contada por unidades e por fração ideal) e gero a ata a partir do resultado.
-- Abro ocorrências com foto, prioridade e status; registro visitantes entrando e saindo e encomendas recebidas e entregues na portaria.
+- Condomínios com foto, dia de vencimento, multa (%) e juros ao mês (%); unidades com bloco e fração ideal; moradores (proprietários e inquilinos) com foto e contato.
+- Orçamento do mês e taxas rateadas pela fração ideal, centavo a centavo, com resto distribuído de forma determinística. Gerar de novo a mesma competência nunca duplica a taxa da unidade.
+- Cobrança de qualquer taxa em aberto, inteira ou em parte: Pix copia-e-cola (código EMV real com CRC), checkout Stripe ou Mercado Pago de 1 a 12 vezes, com webhooks assinados e idempotentes. Recebimento fora do sistema é registrado na mão e a taxa quita.
+- Inadimplência por unidade, com multa e juros pro-rata aplicados automaticamente.
+- Assembleias com pauta, votação por unidade (contada por unidades e por fração ideal) e ata gerada a partir do resultado.
+- Ocorrências com foto, prioridade e status; visitantes entrando e saindo e encomendas recebidas e entregues na portaria.
 - Prestação de contas mensal: taxas recebidas, outras receitas, despesas por categoria, saldo do mês e saldo acumulado.
 - Planos com limite aplicado (condomínios e unidades), cobrados do mesmo jeito, com parcial.
 - Interface em português, inglês e espanhol. Só componentes próprios: nada de diálogo, seletor, calendário ou botão de arquivo nativos.

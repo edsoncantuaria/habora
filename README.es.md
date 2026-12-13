@@ -1,19 +1,19 @@
 # Mevra
 
-Administro mis condominios en Mevra: condominios, unidades y residentes con foto, cuota mensual repartida por fracción ideal, cobro de 1 a 12 cuotas (con pago parcial), morosidad con multa e intereses configurables, asambleas con orden del día, votación por unidad y acta, incidencias con foto, portería con visitantes y paquetes y rendición de cuentas mensual.
+Condominios en Mevra: condominios, unidades y residentes con foto, cuota mensual repartida por fracción ideal, cobro de 1 a 12 cuotas (con pago parcial), morosidad con multa e intereses configurables, asambleas con orden del día, votación por unidad y acta, incidencias con foto, portería con visitantes y paquetes y rendición de cuentas mensual.
 
 ![Landing de Mevra](capturas/landing-1440.png)
-![Mis cobros y morosidad](capturas/cobrancas-1440.png)
-![Mis cobros en el celular](capturas/cobrancas-390.png)
+![Cobros y morosidad](capturas/cobrancas-1440.png)
+![Cobros en el celular](capturas/cobrancas-390.png)
 
-## Lo que hago en ella
+## Funcionalidades
 
-- Registro condominios con foto, día de vencimiento, multa (%) e intereses al mes (%); unidades con bloque y fracción ideal; residentes (propietarios e inquilinos) con foto y contacto.
-- Informo el presupuesto del mes y genero las cuotas repartidas por fracción ideal, centavo a centavo, con resto distribuido de forma determinística. Generar de nuevo el mismo periodo nunca duplica la cuota de la unidad.
-- Cobro cualquier cuota abierta, entera o en parte: Pix copia y pega (código EMV real con CRC), checkout de Stripe o Mercado Pago de 1 a 12 cuotas, con webhooks firmados e idempotentes. Lo recibido fuera del sistema lo registro a mano y la cuota se salda.
-- Sigo la morosidad por unidad, con multa e intereses pro-rata aplicados automáticamente.
-- Programo asambleas con orden del día, abro la votación por unidad (contada por unidades y por fracción ideal) y genero el acta desde el resultado.
-- Abro incidencias con foto, prioridad y estado; registro visitantes que entran y salen y paquetes recibidos y entregados en portería.
+- Condominios con foto, día de vencimiento, multa (%) e intereses al mes (%); unidades con bloque y fracción ideal; residentes (propietarios e inquilinos) con foto y contacto.
+- Presupuesto del mes y cuotas repartidas por fracción ideal, centavo a centavo, con resto distribuido de forma determinística. Generar de nuevo el mismo periodo nunca duplica la cuota de la unidad.
+- Cobro de cualquier cuota abierta, entera o en parte: Pix copia y pega (código EMV real con CRC), checkout de Stripe o Mercado Pago de 1 a 12 cuotas, con webhooks firmados e idempotentes. Lo recibido fuera del sistema se registra a mano y la cuota se salda.
+- Morosidad por unidad, con multa e intereses pro-rata aplicados automáticamente.
+- Asambleas con orden del día, votación por unidad (contada por unidades y por fracción ideal) y acta generada desde el resultado.
+- Incidencias con foto, prioridad y estado; visitantes que entran y salen y paquetes recibidos y entregados en portería.
 - Rendición de cuentas mensual: cuotas recibidas, otros ingresos, gastos por categoría, saldo del mes y saldo acumulado.
 - Planes con límite aplicado (condominios y unidades), cobrados de la misma forma, con parcial.
 - Interfaz en portugués, inglés y español. Solo componentes propios: nada de diálogos, selectores, calendarios o botones de archivo nativos.

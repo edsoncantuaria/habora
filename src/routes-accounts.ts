@@ -104,7 +104,7 @@ export function accountRoutes(app: App): void {
     const kind = input.kind === "income" ? "income" : "expense";
     const entryDate = requireText(input.entryDate, "a data do lançamento", 10);
     if (!isDate(entryDate))
-      throw new HttpError(400, "Minha data é no formato AAAA-MM-DD.");
+      throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
     const entryId = id("led");
     deps(c).db.run(
       `INSERT INTO ledger (id, company_id, condo_id, kind, category, description,
@@ -135,7 +135,7 @@ export function accountRoutes(app: App): void {
     const condo = getCondo(c, param(c, "id"));
     const month = c.req.query("month") ?? todaySP().slice(0, 7);
     if (!isCompetence(month))
-      throw new HttpError(400, "Meu mês é no formato AAAA-MM.");
+      throw new HttpError(400, "O mês é no formato AAAA-MM.");
     const db = deps(c).db;
     const sum = (sql: string, ...params: string[]) =>
       db.get<{ total: number }>(sql, ...params)?.total ?? 0;
@@ -234,7 +234,7 @@ export function accountRoutes(app: App): void {
   app.post("/api/plan/charge", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
     const plan = PLANS.find((p) => p.id === input.planId);
-    if (!plan) throw new HttpError(400, "Eu escolho um plano válido.");
+    if (!plan) throw new HttpError(400, "Escolha um plano válido.");
     const charge = await createCharge(
       deps(c).db,
       {

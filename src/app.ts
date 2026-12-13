@@ -74,27 +74,27 @@ export function createApp(deps: AppDeps): App {
   app.onError((err, c) => {
     if (err instanceof HttpError)
       return c.json({ error: err.message }, err.status as 400);
-    return c.json({ error: "Eu tropecei aqui dentro. Tente de novo." }, 500);
+    return c.json({ error: "Algo falhou aqui dentro. Tente de novo." }, 500);
   });
 
   app.get("/api/health", (c) => c.json({ ok: true, app: "mevra" }));
 
   app.post("/api/auth/register", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
-    const name = requireText(input.name, "o meu nome");
-    const email = requireText(input.email, "o meu e-mail", 200).toLowerCase();
-    const password = requireText(input.password, "a minha senha", 200);
+    const name = requireText(input.name, "o nome");
+    const email = requireText(input.email, "o e-mail", 200).toLowerCase();
+    const password = requireText(input.password, "a senha", 200);
     const companyName = requireText(
       input.companyName,
-      "o nome da minha administradora",
+      "o nome da administradora",
     );
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-      throw new HttpError(400, "Meu e-mail não parece válido.");
+      throw new HttpError(400, "E-mail não parece válido.");
     if (password.length < 8)
-      throw new HttpError(400, "Minha senha tem pelo menos 8 caracteres.");
+      throw new HttpError(400, "A senha tem pelo menos 8 caracteres.");
     const db = deps.db;
     if (db.get("SELECT id FROM users WHERE email = ?", email))
-      throw new HttpError(409, "Eu já tenho conta com esse e-mail.");
+      throw new HttpError(409, "Já existe conta com esse e-mail.");
     const userId = id("usr");
     const companyId = id("cmp");
     let slug = slugify(companyName);
@@ -133,10 +133,10 @@ export function createApp(deps: AppDeps): App {
 
   app.post("/api/auth/login", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
-    const email = requireText(input.email, "o meu e-mail", 200).toLowerCase();
-    const password = requireText(input.password, "a minha senha", 200);
+    const email = requireText(input.email, "o e-mail", 200).toLowerCase();
+    const password = requireText(input.password, "a senha", 200);
     if (!authLimiter.check(`login:${email}`))
-      throw new HttpError(429, "Eu tentei muitas vezes; espero um pouco.");
+      throw new HttpError(429, "Tentativas demais; espere um pouco.");
     const row = deps.db.get<{
       userId: string;
       name: string;
@@ -151,7 +151,7 @@ export function createApp(deps: AppDeps): App {
       email,
     );
     if (!row || !verifyPassword(password, row.passwordHash))
-      throw new HttpError(401, "Meu e-mail ou minha senha não conferem.");
+      throw new HttpError(401, "E-mail ou senha não conferem.");
     startSession(c, row.userId, row.companyId);
     c.set("session", { ...row, email });
     return c.json(mePayload(c));
@@ -167,9 +167,9 @@ export function createApp(deps: AppDeps): App {
 
   app.post("/api/auth/forgot", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
-    const email = requireText(input.email, "o meu e-mail", 200).toLowerCase();
+    const email = requireText(input.email, "o e-mail", 200).toLowerCase();
     if (!authLimiter.check(`forgot:${email}`))
-      throw new HttpError(429, "Eu tentei muitas vezes; espero um pouco.");
+      throw new HttpError(429, "Tentativas demais; espere um pouco.");
     const user = deps.db.get<{ id: string; name: string }>(
       "SELECT id, name FROM users WHERE email = ?",
       email,
@@ -186,32 +186,32 @@ export function createApp(deps: AppDeps): App {
       );
       await deps.mailer.send(
         email,
-        "Mevra — eu troco a minha senha",
-        `Oi, ${user.name}. Eu pedi para trocar a minha senha da Mevra. ` +
-          `Eu abro este link em até 1 hora: ${deps.paymentEnv.appUrl}/?reset=${raw}\n` +
-          "Se não fui eu, eu ignoro este e-mail.",
+        "Mevra — trocar senha",
+        `Oi, ${user.name}. Foi pedida a troca da senha da Mevra. ` +
+          `Abra este link em até 1 hora: ${deps.paymentEnv.appUrl}/?reset=${raw}\n` +
+          "Se não foi você, ignore este e-mail.",
       );
     }
     return c.json({
       ok: true,
       message:
-        "Se eu tenho conta com esse e-mail, eu recebo o link de troca de senha.",
+        "Se houver conta com esse e-mail, o link de troca de senha será enviado.",
     });
   });
 
   app.post("/api/auth/reset", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
     const raw = requireText(input.token, "o link de troca", 200);
-    const password = requireText(input.password, "a minha nova senha", 200);
+    const password = requireText(input.password, "a nova senha", 200);
     if (password.length < 8)
-      throw new HttpError(400, "Minha senha tem pelo menos 8 caracteres.");
+      throw new HttpError(400, "A senha tem pelo menos 8 caracteres.");
     const row = deps.db.get<{ id: string; userId: string; expiresAt: string }>(
       `SELECT id, user_id AS userId, expires_at AS expiresAt FROM auth_tokens
        WHERE token_hash = ? AND kind = 'reset' AND used_at IS NULL`,
       sha256(raw),
     );
     if (!row || row.expiresAt < nowIso())
-      throw new HttpError(400, "Meu link de troca venceu; eu peço outro.");
+      throw new HttpError(400, "Link de troca vencido; peça outro.");
     deps.db.tx(() => {
       deps.db.run(
         "UPDATE users SET password_hash = ? WHERE id = ?",
@@ -231,8 +231,7 @@ export function createApp(deps: AppDeps): App {
   app.post("/api/webhooks/stripe", async (c: Ctx) => {
     const secret =
       deps.stripeWebhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET ?? "";
-    if (!secret)
-      throw new HttpError(503, "Meu webhook da Stripe não está configurado.");
+    if (!secret) throw new HttpError(503, "Webhook da Stripe não configurado.");
     const payload = await c.req.text();
     if (
       !verifyStripeSignature(
@@ -259,10 +258,7 @@ export function createApp(deps: AppDeps): App {
     const secret =
       deps.mpWebhookSecret ?? process.env.MERCADOPAGO_WEBHOOK_SECRET ?? "";
     if (!secret)
-      throw new HttpError(
-        503,
-        "Meu webhook do Mercado Pago não está configurado.",
-      );
+      throw new HttpError(503, "Webhook do Mercado Pago não configurado.");
     const payload = (await c.req.json().catch(() => ({}))) as {
       id?: string | number;
       type?: string;
@@ -310,7 +306,7 @@ export function createApp(deps: AppDeps): App {
         )
       : undefined;
     if (!row || row.expiresAt < nowIso())
-      throw new HttpError(401, "Eu entro na minha conta para continuar.");
+      throw new HttpError(401, "Entre na conta para continuar.");
     c.set("session", row);
     await next();
   });
@@ -325,7 +321,7 @@ export function createApp(deps: AppDeps): App {
     deps.db.run(
       `UPDATE companies SET name = ?, logo = ?, document = ?, phone = ?, address = ?
        WHERE id = ?`,
-      requireText(input.name, "o nome da minha administradora"),
+      requireText(input.name, "o nome da administradora"),
       checkPhoto(input.logo) || current?.logo || "",
       optionalText(input.document, 40),
       optionalText(input.phone, 40),

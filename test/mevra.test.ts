@@ -234,7 +234,7 @@ describe("conta e condomínios", () => {
         configured: false,
         async send() {
           const { HttpError } = await import("../src/util.js");
-          throw new HttpError(503, "Meu e-mail (SMTP) não está configurado.");
+          throw new HttpError(503, "E-mail (SMTP) não configurado.");
         },
       },
     });

@@ -71,7 +71,7 @@ export function condoRoutes(app: App): void {
     if ((count?.n ?? 0) >= plan.maxCondos)
       throw new HttpError(
         403,
-        `Meu plano ${plan.name} aceita até ${plan.maxCondos} condomínio(s). Eu subo de plano para cadastrar outro.`,
+        `O plano ${plan.name} aceita até ${plan.maxCondos} condomínio(s). Suba de plano para cadastrar outro.`,
       );
     const condoId = id("cnd");
     deps(c).db.run(
@@ -169,7 +169,7 @@ export function condoRoutes(app: App): void {
     if ((count?.n ?? 0) >= plan.maxUnits)
       throw new HttpError(
         403,
-        `Meu plano ${plan.name} aceita até ${plan.maxUnits} unidades. Eu subo de plano para cadastrar outra.`,
+        `O plano ${plan.name} aceita até ${plan.maxUnits} unidades. Suba de plano para cadastrar outra.`,
       );
     const label = requireText(input.label, "o número da unidade", 40);
     const block = optionalText(input.block, 40);
@@ -193,7 +193,7 @@ export function condoRoutes(app: App): void {
         nowIso(),
       );
     } catch {
-      throw new HttpError(409, "Eu já tenho essa unidade nesse bloco.");
+      throw new HttpError(409, "Essa unidade já existe nesse bloco.");
     }
     return c.json({ unit: getUnit(c, unitId) }, 201);
   });
@@ -215,7 +215,7 @@ export function condoRoutes(app: App): void {
       );
     } catch (err) {
       if (err instanceof HttpError) throw err;
-      throw new HttpError(409, "Eu já tenho essa unidade nesse bloco.");
+      throw new HttpError(409, "Essa unidade já existe nesse bloco.");
     }
     return c.json({ unit: getUnit(c, unit.id) });
   });
@@ -229,7 +229,7 @@ export function condoRoutes(app: App): void {
     if ((fees?.n ?? 0) > 0)
       throw new HttpError(
         409,
-        "Eu não apago unidade com taxa lançada; eu cancelo as taxas antes.",
+        "Unidade com taxa lançada não pode ser apagada; cancele as taxas antes.",
       );
     const db = deps(c).db;
     db.tx(() => {
@@ -281,7 +281,7 @@ export function condoRoutes(app: App): void {
       param(c, "id"),
       session(c).companyId,
     );
-    if (!current) throw new HttpError(404, "Eu não encontrei esse morador.");
+    if (!current) throw new HttpError(404, "Morador não encontrado.");
     const input = await body<Record<string, unknown>>(c);
     const unit = getUnit(
       c,

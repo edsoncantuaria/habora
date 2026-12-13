@@ -27,7 +27,7 @@ function getAssembly(c: Ctx, assemblyId: string) {
     assemblyId,
     session(c).companyId,
   );
-  if (!row) throw new HttpError(404, "Eu não encontrei essa assembleia.");
+  if (!row) throw new HttpError(404, "Assembleia não encontrada.");
   return row;
 }
 function assemblyView(c: Ctx, assemblyId: string) {
@@ -89,14 +89,14 @@ export function communityRoutes(app: App): void {
     const input = await body<Record<string, unknown>>(c);
     const heldOn = requireText(input.heldOn, "a data da assembleia", 10);
     if (!isDate(heldOn))
-      throw new HttpError(400, "Minha data é no formato AAAA-MM-DD.");
+      throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
     const items = Array.isArray(input.items)
       ? input.items.filter(
           (i): i is string => typeof i === "string" && i.trim().length > 0,
         )
       : [];
     if (items.length === 0)
-      throw new HttpError(400, "Eu coloco pelo menos um item na pauta.");
+      throw new HttpError(400, "Informe pelo menos um item na pauta.");
     const assemblyId = id("asm");
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -128,7 +128,7 @@ export function communityRoutes(app: App): void {
     const input = await body<{ status?: unknown }>(c);
     const status = requireText(input.status, "o status", 20);
     if (!["scheduled", "open", "closed"].includes(status))
-      throw new HttpError(400, "Meu status é agendada, aberta ou encerrada.");
+      throw new HttpError(400, "O status é agendada, aberta ou encerrada.");
     deps(c).db.run(
       "UPDATE assemblies SET status = ? WHERE id = ?",
       status,
@@ -140,13 +140,13 @@ export function communityRoutes(app: App): void {
   app.post("/api/assemblies/:id/items/:itemId/vote", async (c: Ctx) => {
     const assembly = getAssembly(c, param(c, "id"));
     if (assembly.status !== "open")
-      throw new HttpError(409, "Eu abro a assembleia antes de votar.");
+      throw new HttpError(409, "Abra a assembleia antes de votar.");
     const item = deps(c).db.get<{ id: string }>(
       "SELECT id FROM agenda_items WHERE id = ? AND assembly_id = ?",
       param(c, "itemId"),
       assembly.id,
     );
-    if (!item) throw new HttpError(404, "Eu não encontrei esse item da pauta.");
+    if (!item) throw new HttpError(404, "Item da pauta não encontrado.");
     const input = await body<{ unitId?: unknown; choice?: unknown }>(c);
     const unit = getUnit(
       c,
@@ -155,7 +155,7 @@ export function communityRoutes(app: App): void {
     );
     const choice = requireText(input.choice, "o voto", 20);
     if (!["yes", "no", "abstain"].includes(choice))
-      throw new HttpError(400, "Meu voto é sim, não ou abstenção.");
+      throw new HttpError(400, "O voto é sim, não ou abstenção.");
     deps(c).db.run(
       `INSERT INTO votes (id, item_id, unit_id, choice, created_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(item_id, unit_id) DO UPDATE SET choice = excluded.choice`,
@@ -196,7 +196,7 @@ export function communityRoutes(app: App): void {
         `${index + 1}. ${item.title} — sim: ${t.yes} (${pct(t.yesPpm)}), não: ${t.no} (${pct(t.noPpm)}), abstenções: ${t.abstain} (${pct(t.abstainPpm)}).`,
       );
     });
-    lines.push("", "Eu encerro a assembleia e lavro esta ata.");
+    lines.push("", "Assembleia encerrada e ata lavrada.");
     const minutes = lines.join("\n");
     deps(c).db.run(
       "UPDATE assemblies SET minutes = ?, status = 'closed' WHERE id = ?",
@@ -252,14 +252,11 @@ export function communityRoutes(app: App): void {
       param(c, "id"),
       session(c).companyId,
     );
-    if (!ticket) throw new HttpError(404, "Eu não encontrei essa ocorrência.");
+    if (!ticket) throw new HttpError(404, "Ocorrência não encontrada.");
     const input = await body<{ status?: unknown }>(c);
     const status = requireText(input.status, "o status", 20);
     if (!["open", "in_progress", "resolved"].includes(status))
-      throw new HttpError(
-        400,
-        "Meu status é aberta, em andamento ou resolvida.",
-      );
+      throw new HttpError(400, "O status é aberta, em andamento ou resolvida.");
     deps(c).db.run(
       "UPDATE tickets SET status = ?, resolved_at = ? WHERE id = ?",
       status,
