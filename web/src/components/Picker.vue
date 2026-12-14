@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
+import { MorphIcon } from "morphicons/vue";
 
 export interface PickerOption {
   value: string;
@@ -37,14 +38,13 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
       @click="open = !open"
     >
       <span>{{ current }}</span>
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        <path
-          d="M2 4l4 4 4-4"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-      </svg>
+      <MorphIcon
+        :icon="open ? 'M4 16l8-8 8 8' : 'M4 8l8 8 8-8'"
+        :size="12"
+        :stroke-width="3.2"
+        reduced-motion="user"
+        aria-hidden="true"
+      />
     </button>
     <div v-if="open" class="picker-menu" role="listbox">
       <button
