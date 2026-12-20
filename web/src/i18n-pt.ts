@@ -1,9 +1,9 @@
 export const pt: Record<string, string> = {
-  facadeEyebrow: "A fachada do condomínio · taxa, assembleia e portaria",
+  facadeEyebrow: "Taxa · assembleia · portaria · contas",
   facadeSub:
-    "Cada janela é uma unidade: a taxa rateada pela fração ideal acende quando paga.",
+    "Taxa rateada pela fração ideal, cobrança com Pix e assembleia com voto registrado — sem planilha solta no fechamento do mês.",
   facadeHint:
-    "Toque numa janela para alternar o estado da taxa na demonstração.",
+    "Selecione uma unidade para alternar o estado da taxa na demonstração.",
   receivedLabel: "Recebido no mês",
   demoTag: "demonstração",
   floor0: "Térreo · Portaria",
@@ -14,13 +14,13 @@ export const pt: Record<string, string> = {
     "Taxa rateada pela fração ideal, assembleia com voto e portaria no mesmo lugar.",
   heroTitle: "Fechamento do mês do condomínio sem planilha solta.",
   heroBody:
-    "Na Mevra: condomínios, unidades e moradores com foto, taxa com rateio por fração ideal, cobrança por Pix, cartão ou Mercado Pago, inadimplência com juros e multa, assembleias com votação e ata, ocorrências, visitantes, encomendas e prestação de contas todo mês.",
+    "Na Habora: condomínios, unidades e moradores com foto, taxa com rateio por fração ideal, cobrança por Pix, cartão ou Mercado Pago, inadimplência com juros e multa, assembleias com votação e ata, ocorrências, visitantes, encomendas e prestação de contas todo mês.",
   openAccount: "Abrir administradora",
   enterAccount: "Entrar na conta",
-  howTitle: "Como funciona a Mevra",
+  howTitle: "Como funciona a Habora",
   how1Title: "Cadastrar e ratear",
   how1Body:
-    "Condomínio com foto, unidades com fração ideal e moradores. Orçamento do mês informado e rateio da Mevra centavo a centavo.",
+    "Condomínio com foto, unidades com fração ideal e moradores. Orçamento do mês informado e rateio da Habora centavo a centavo.",
   how2Title: "Cobrar e acompanhar",
   how2Body:
     "Pix copia-e-cola, Stripe ou Mercado Pago, de 1 a 12 vezes e pagamento parcial. Atraso entra com multa e juros configuráveis.",
@@ -239,5 +239,9 @@ export const pt: Record<string, string> = {
   confirmDeleteUnit: "Apagar esta unidade e os moradores vinculados?",
   fractionSumOff: "Soma das frações fora de 100%",
   allStatuses: "Todos os status",
+  navOperation: "Operação",
+  navCommunity: "Comunidade",
+  navFinance: "Financeiro",
+  sidebarToday: "Exceções de hoje",
   of: "de",
 };

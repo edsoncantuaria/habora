@@ -1,9 +1,9 @@
 export const es: Record<string, string> = {
-  facadeEyebrow: "La fachada del condominio · cuota, asamblea y portería",
+  facadeEyebrow: "Cuota · asamblea · portería · cuentas",
   facadeSub:
-    "Cada ventana es una unidad: la cuota prorrateada por fracción ideal se enciende al pagar.",
+    "Cuota prorrateada por fracción ideal, cobro con Pix y asamblea con voto registrado — sin planilla suelta al cierre del mes.",
   facadeHint:
-    "Toque una ventana para alternar el estado de la cuota en la demostración.",
+    "Seleccione una unidad para alternar el estado de la cuota en la demostración.",
   receivedLabel: "Recibido en el mes",
   demoTag: "demostración",
   floor0: "Planta baja · Portería",
@@ -14,13 +14,13 @@ export const es: Record<string, string> = {
     "Cuota repartida por fracción ideal, asamblea con voto y portería en el mismo lugar.",
   heroTitle: "Cierre del mes del condominio sin planillas sueltas.",
   heroBody:
-    "En Mevra: condominios, unidades y residentes con foto, cuota con reparto por fracción ideal, cobro por Pix, tarjeta o Mercado Pago, morosidad con intereses y multa, asambleas con votación y acta, incidencias, visitantes, paquetes y rendición de cuentas cada mes.",
+    "En Habora: condominios, unidades y residentes con foto, cuota con reparto por fracción ideal, cobro por Pix, tarjeta o Mercado Pago, morosidad con intereses y multa, asambleas con votación y acta, incidencias, visitantes, paquetes y rendición de cuentas cada mes.",
   openAccount: "Abrir administradora",
   enterAccount: "Entrar en la cuenta",
-  howTitle: "Cómo funciona Mevra",
+  howTitle: "Cómo funciona Habora",
   how1Title: "Registrar y repartir",
   how1Body:
-    "Condominio con foto, unidades con fracción ideal y residentes. Presupuesto del mes informado y reparto de Mevra centavo a centavo.",
+    "Condominio con foto, unidades con fracción ideal y residentes. Presupuesto del mes informado y reparto de Habora centavo a centavo.",
   how2Title: "Cobrar y seguir",
   how2Body:
     "Pix copia y pega, Stripe o Mercado Pago, de 1 a 12 cuotas y pago parcial. El atraso entra con la multa y los intereses configurables.",
@@ -240,5 +240,9 @@ export const es: Record<string, string> = {
   confirmDeleteUnit: "¿Eliminar esta unidad y sus residentes?",
   fractionSumOff: "La suma de fracciones ideales no es 100%",
   allStatuses: "Todos los estados",
+  navOperation: "Operación",
+  navCommunity: "Comunidad",
+  navFinance: "Finanzas",
+  sidebarToday: "Excepciones de hoy",
   of: "de",
 };

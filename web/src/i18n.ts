@@ -9,13 +9,13 @@ const dicts: Record<Locale, Record<string, string>> = {
   en,
   es,
 };
-const stored = localStorage.getItem("mevra-locale");
+const stored = localStorage.getItem("habora-locale");
 export const localeState = reactive<{ locale: Locale }>({
   locale: stored === "en" || stored === "es" ? stored : "pt-BR",
 });
 export function setLocale(locale: Locale): void {
   localeState.locale = locale;
-  localStorage.setItem("mevra-locale", locale);
+  localStorage.setItem("habora-locale", locale);
   document.documentElement.lang = locale;
 }
 export function t(key: string): string {

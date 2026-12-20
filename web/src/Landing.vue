@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, type Component } from "vue";
+import {
+  CalendarCheck,
+  Landmark,
+  ReceiptText,
+  ShieldCheck,
+} from "lucide-vue-next";
 import Logo from "./components/Logo.vue";
-import Picker from "./components/Picker.vue";
-import { LOCALES, localeState, setLocale, t, type Locale } from "./i18n";
+import LanguagePicker from "./components/LanguagePicker.vue";
+import { localeState, setLocale, t, type Locale } from "./i18n";
 import { money } from "./ui";
 
 const emit = defineEmits<{ register: []; login: [] }>();
@@ -14,7 +20,7 @@ interface Unit {
   fee: number;
   status: Status;
 }
-// Fachada de demonstração: cada janela é uma unidade com a taxa do mês.
+// Rateio de demonstração: unidade, fração ideal, taxa e estado do mês.
 const units = ref<Unit[]>([
   { unit: "A · 301", fraction: "1,60%", fee: 80000, status: "paid" },
   { unit: "A · 302", fraction: "1,60%", fee: 80000, status: "paid" },
@@ -24,10 +30,6 @@ const units = ref<Unit[]>([
   { unit: "A · 202", fraction: "1,25%", fee: 62500, status: "overdue" },
   { unit: "B · 201", fraction: "1,60%", fee: 80000, status: "overdue" },
   { unit: "B · 202", fraction: "1,60%", fee: 80000, status: "paid" },
-  { unit: "A · 101", fraction: "1,25%", fee: 62500, status: "paid" },
-  { unit: "A · 102", fraction: "1,25%", fee: 62500, status: "open" },
-  { unit: "B · 101", fraction: "1,40%", fee: 70000, status: "paid" },
-  { unit: "B · 102", fraction: "1,40%", fee: 70000, status: "open" },
 ]);
 const received = computed(() =>
   units.value
@@ -43,19 +45,12 @@ function cycle(unit: Unit) {
         ? "overdue"
         : "paid";
 }
-const statusIcon: Record<Status, string> = {
-  paid: "✓",
-  open: "◐",
-  overdue: "!",
-};
 
-// Navegação por andares: térreo, rateio, assembleia e cobertura.
-const floor = ref(1);
-const floors = [
-  { n: 0, label: "floor0", title: "how3Title", body: "how3Body" },
-  { n: 1, label: "floor1", title: "how1Title", body: "how1Body" },
-  { n: 2, label: "floor2", title: "how2Title", body: "how2Body" },
-  { n: 3, label: "floor3", title: "how4Title", body: "how4Body" },
+const features: { icon: Component; title: string; body: string }[] = [
+  { icon: ReceiptText, title: "how1Title", body: "how1Body" },
+  { icon: CalendarCheck, title: "how3Title", body: "how3Body" },
+  { icon: ShieldCheck, title: "how2Title", body: "how2Body" },
+  { icon: Landmark, title: "how4Title", body: "how4Body" },
 ];
 const plans = [
   { name: "Essencial", priceCents: 14900, condos: 1, units: 60 },
@@ -65,117 +60,123 @@ const plans = [
 </script>
 <template>
   <div class="landing">
-    <div class="landing-wrap">
-      <div class="landing-bar">
-        <span class="brand"><Logo /> Mevra</span>
-        <span class="topbar-spacer" />
-        <div class="locale-picker">
-          <Picker
-            :model-value="localeState.locale"
-            :label="t('language')"
-            :options="LOCALES"
-            @update:model-value="(v: string) => setLocale(v as Locale)"
-          />
-        </div>
-        <button type="button" class="btn ghost light" @click="emit('login')">
-          {{ t("login") }}
-        </button>
-      </div>
+    <div class="landing-bar">
+      <span class="brand"><Logo /> Habora</span>
+      <span class="topbar-spacer" />
+      <LanguagePicker
+        :value="localeState.locale"
+        :label="t('language')"
+        @change="(v: string) => setLocale(v as Locale)"
+      />
+      <button type="button" class="btn ghost" @click="emit('login')">
+        {{ t("login") }}
+      </button>
+    </div>
 
-      <section class="hero">
+    <section class="hero">
+      <div class="hero-copy">
         <p class="eyebrow">{{ t("facadeEyebrow") }}</p>
         <h1>{{ t("heroTitle") }}</h1>
-        <p class="hero-sub">{{ t("facadeSub") }}</p>
+        <p>{{ t("facadeSub") }}</p>
         <div class="hero-actions">
           <button type="button" class="btn primary" @click="emit('register')">
             {{ t("openAccount") }}
           </button>
-          <button type="button" class="btn ghost light" @click="emit('login')">
+          <button type="button" class="btn ghost" @click="emit('login')">
             {{ t("enterAccount") }}
           </button>
         </div>
-      </section>
+      </div>
 
-      <section class="facade" :aria-label="t('previewTitle')">
-        <div class="facade-head">
+      <div class="panel rateio" :aria-label="t('previewTitle')">
+        <div class="rateio-head">
           <h2>{{ t("previewTitle") }}</h2>
-          <p class="facade-total">
-            {{ t("receivedLabel") }} <b>{{ money(received) }}</b> /
-            {{ money(total) }}
-            <span class="demo-tag">{{ t("demoTag") }}</span>
-          </p>
+          <span class="demo-tag">{{ t("demoTag") }}</span>
         </div>
-        <div class="building">
-          <div class="roof" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-          <div class="windows">
-            <button
-              v-for="unit in units"
-              :key="unit.unit"
-              type="button"
-              class="window"
-              :class="unit.status"
-              :aria-label="`${unit.unit} · ${t(unit.status)} · ${money(unit.fee)}`"
-              @click="cycle(unit)"
-            >
-              <span class="win-unit">{{ unit.unit }}</span>
-              <span class="win-fee">{{ money(unit.fee) }}</span>
-              <span class="win-status">
-                {{ statusIcon[unit.status] }} {{ t(unit.status) }} ·
-                {{ unit.fraction }}
-              </span>
-            </button>
-          </div>
-          <div class="ground" aria-hidden="true">
-            <span class="door"></span>
-            <span class="gate-label">{{ t("floor0") }}</span>
-          </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t("unit") }}</th>
+                <th class="num">{{ t("fraction") }}</th>
+                <th class="num">{{ t("fee") }}</th>
+                <th>{{ t("status") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="unit in units"
+                :key="unit.unit"
+                class="clickable"
+                tabindex="0"
+                :aria-label="`${unit.unit} · ${t(unit.status)} · ${money(unit.fee)}`"
+                @click="cycle(unit)"
+                @keydown.enter="cycle(unit)"
+              >
+                <td class="cell-main">{{ unit.unit }}</td>
+                <td class="num">{{ unit.fraction }}</td>
+                <td class="num">{{ money(unit.fee) }}</td>
+                <td>
+                  <span
+                    class="chip"
+                    :class="
+                      unit.status === 'paid'
+                        ? 'ok'
+                        : unit.status === 'overdue'
+                          ? 'error'
+                          : 'warn'
+                    "
+                  >
+                    <span class="dot" />{{ t(unit.status) }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p class="facade-hint">{{ t("facadeHint") }}</p>
-      </section>
+        <p class="rateio-total">
+          {{ t("receivedLabel") }}
+          <strong>{{ money(received) }}</strong> / {{ money(total) }}
+        </p>
+        <p class="hint">{{ t("facadeHint") }}</p>
+      </div>
+    </section>
 
-      <section class="floors" :aria-label="t('howTitle')">
-        <div class="elevator" role="tablist" :aria-label="t('howTitle')">
-          <button
-            v-for="f in [...floors].reverse()"
-            :key="f.n"
-            type="button"
-            role="tab"
-            class="floor-btn"
-            :class="{ active: floor === f.n }"
-            :aria-selected="floor === f.n"
-            @click="floor = f.n"
-          >
-            <span class="floor-n">{{ f.n === 0 ? "T" : f.n }}</span>
-            {{ t(f.label) }}
-          </button>
+    <section class="landing-section" :aria-label="t('howTitle')">
+      <h2>{{ t("howTitle") }}</h2>
+      <div class="how-grid">
+        <div v-for="f in features" :key="f.title" class="how-item">
+          <component
+            :is="f.icon"
+            :size="17"
+            class="how-icon"
+            aria-hidden="true"
+          />
+          <h3>{{ t(f.title) }}</h3>
+          <p>{{ t(f.body) }}</p>
         </div>
-        <div class="floor-panel" :key="floor">
-          <p class="eyebrow">{{ t(floors[floor].label) }}</p>
-          <h2>{{ t(floors[floor].title) }}</h2>
-          <p>{{ t(floors[floor].body) }}</p>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="landing-section plans">
-        <h2>{{ t("plansTitle") }}</h2>
-        <div v-for="plan in plans" :key="plan.name" class="plan-line">
+    <section class="landing-section plans">
+      <h2>{{ t("plansTitle") }}</h2>
+      <div class="plans-grid">
+        <div v-for="plan in plans" :key="plan.name" class="plan-card">
           <h3>{{ plan.name }}</h3>
+          <p class="plan-price">
+            {{ money(plan.priceCents) }}<span>{{ t("perMonth") }}</span>
+          </p>
           <p class="hint">
             {{ plan.condos }} {{ t("condosLimit") }} · {{ plan.units }}
             {{ t("unitsLimit") }}
           </p>
-          <p class="plan-price">
-            {{ money(plan.priceCents) }}<span>{{ t("perMonth") }}</span>
-          </p>
         </div>
-        <div class="hero-actions">
-          <button type="button" class="btn primary" @click="emit('register')">
-            {{ t("openAccount") }}
-          </button>
-        </div>
-      </section>
-    </div>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn primary" @click="emit('register')">
+          {{ t("openAccount") }}
+        </button>
+      </div>
+    </section>
   </div>
 </template>

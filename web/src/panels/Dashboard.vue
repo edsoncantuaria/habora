@@ -39,7 +39,7 @@ onMounted(async () => {
       </p>
     </div>
     <template v-else>
-      <div class="page-head">
+      <div class="page-head dash-head">
         <h1>{{ t("todayTitle") }}</h1>
         <span class="spacer" />
         <button type="button" class="btn primary" @click="emit('go', 'fees')">

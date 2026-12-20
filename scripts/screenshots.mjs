@@ -4,15 +4,15 @@ import { chromium } from "@playwright/test";
 
 const PORT = 4185;
 const BASE = `http://127.0.0.1:${PORT}`;
-rmSync("/tmp/mevra-shots.db", { force: true });
-rmSync("/tmp/mevra-shots.db-wal", { force: true });
-rmSync("/tmp/mevra-shots.db-shm", { force: true });
+rmSync("/tmp/habora-shots.db", { force: true });
+rmSync("/tmp/habora-shots.db-wal", { force: true });
+rmSync("/tmp/habora-shots.db-shm", { force: true });
 const server = spawn("node", ["dist/main.js"], {
   env: {
     ...process.env,
     PORT: String(PORT),
     APP_URL: BASE,
-    MEVRA_DB: "/tmp/mevra-shots.db",
+    HABORA_DB: "/tmp/habora-shots.db",
     PIX_KEY: "condominio@exemplo.com.br",
   },
   stdio: "ignore",
@@ -82,7 +82,7 @@ async function seed(page) {
   const photo = await facadePhoto(page);
   await api("/api/auth/register", {
     name: "Edson Exemplo",
-    email: "capturas@mevra.example.com",
+    email: "capturas@habora.example.com",
     password: "senha-forte-1",
     companyName: "Administradora Exemplo",
   });
@@ -230,7 +230,7 @@ try {
   await seed(page);
   const sessionValue = cookie.split("=").slice(1).join("=");
   await context.addCookies([
-    { name: "mevra_session", value: sessionValue, url: BASE },
+    { name: "habora_session", value: sessionValue, url: BASE },
   ]);
   await page.reload();
   await page.waitForTimeout(600);

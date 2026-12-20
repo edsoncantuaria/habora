@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
-import { MorphIcon } from "morphicons/vue";
+import { ChevronDown, ChevronUp } from "lucide-vue-next";
 
 export interface PickerOption {
   value: string;
@@ -38,13 +38,8 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
       @click="open = !open"
     >
       <span>{{ current }}</span>
-      <MorphIcon
-        :icon="open ? 'M4 16l8-8 8 8' : 'M4 8l8 8 8-8'"
-        :size="12"
-        :stroke-width="3.2"
-        reduced-motion="user"
-        aria-hidden="true"
-      />
+      <ChevronUp v-if="open" :size="14" aria-hidden="true" />
+      <ChevronDown v-else :size="14" aria-hidden="true" />
     </button>
     <div v-if="open" class="picker-menu" role="listbox">
       <button

@@ -1,8 +1,8 @@
 export const en: Record<string, string> = {
-  facadeEyebrow: "The condo facade · fees, assemblies and gate",
+  facadeEyebrow: "Dues · assemblies · front desk · accounting",
   facadeSub:
-    "Each window is a unit: the fee split by ideal fraction lights up when paid.",
-  facadeHint: "Tap a window to cycle the fee status in the demo.",
+    "Dues split by ideal fraction, Pix charging and assemblies with recorded votes — no loose spreadsheet at month closing.",
+  facadeHint: "Select a unit to cycle the dues status in the demo.",
   receivedLabel: "Received this month",
   demoTag: "demo",
   floor0: "Ground floor · Gate",
@@ -13,13 +13,13 @@ export const en: Record<string, string> = {
     "Dues split by ideal fraction, assemblies with votes and front desk in one place.",
   heroTitle: "Condo month closing without loose spreadsheets.",
   heroBody:
-    "In Mevra: condos, units and residents with photos, dues split by ideal fraction, charging by Pix, card or Mercado Pago, delinquency with interest and fines, assemblies with voting and minutes, tickets, visitors, packages and monthly accounting.",
+    "In Habora: condos, units and residents with photos, dues split by ideal fraction, charging by Pix, card or Mercado Pago, delinquency with interest and fines, assemblies with voting and minutes, tickets, visitors, packages and monthly accounting.",
   openAccount: "Open management account",
   enterAccount: "Sign in to the account",
-  howTitle: "How Mevra works",
+  howTitle: "How Habora works",
   how1Title: "Register and split",
   how1Body:
-    "Condo with photo, units with ideal fractions and residents. Monthly budget entered and split by Mevra cent by cent.",
+    "Condo with photo, units with ideal fractions and residents. Monthly budget entered and split by Habora cent by cent.",
   how2Title: "Charge and track",
   how2Body:
     "Pix copy-and-paste, Stripe or Mercado Pago, 1 to 12 installments and partial payments. Late fees follow the configured fine and interest.",
@@ -238,5 +238,9 @@ export const en: Record<string, string> = {
   confirmDeleteUnit: "Delete this unit and its residents?",
   fractionSumOff: "Ideal fractions do not add up to 100%",
   allStatuses: "All statuses",
+  navOperation: "Operations",
+  navCommunity: "Community",
+  navFinance: "Finance",
+  sidebarToday: "Today exceptions",
   of: "of",
 };

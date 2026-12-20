@@ -67,7 +67,7 @@ async function submit() {
 <template>
   <div class="auth-wrap">
     <div class="landing-bar">
-      <span class="brand"><Logo /> Mevra</span>
+      <span class="brand"><Logo /> Habora</span>
       <span class="topbar-spacer" />
       <div class="locale-picker">
         <Picker

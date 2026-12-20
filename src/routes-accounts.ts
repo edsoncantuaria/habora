@@ -242,7 +242,7 @@ export function accountRoutes(app: App): void {
         companyName: session(c).companyName,
         purpose: "plan",
         refId: plan.id,
-        title: `Mevra ${plan.name} — mensalidade`,
+        title: `Habora ${plan.name} — mensalidade`,
         provider: requireText(input.provider, "o meio de cobrança", 30),
         amountCents: requireInt(
           input.amountCents,

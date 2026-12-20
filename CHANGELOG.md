@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — 2026-12-20
+
+- Renamed to Habora; white condo-context sidebar with grouped navigation, queue counters and today-exceptions widget.
+- Sober landing with the dues split table as proof; Inter type and Lucide icons throughout.
+
 ## 1.0.0 — 2026-12-13
 
 - Condominium management: condos, units and residents with photos.

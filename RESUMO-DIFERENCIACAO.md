@@ -1,29 +1,14 @@
-# Mevra — diferenciação visual (13/12/2026)
+# Habora — renovação 3/42 (20/12/2026)
 
-Conceito: a fachada do condomínio — landing em campo bordô profundo #5E0B24,
-grade de janelas-unidades que acendem âmbar #F2B04E quando a taxa está paga
-(em aberto apagada, vencida em vermelho, sempre ícone + rótulo + fração
-ideal), telhado em barras, porta em arco no térreo e elevador de andares como
-navegação (Portaria, Rateio, Cobrança, Contas). Tocar numa janela alterna o
-estado e o total recebido do mês recalcula (demonstração rotulada). Plus
-Jakarta Sans no lugar de Inter. App logado: topbar bordô com filete âmbar,
-fundo quente e ação âmbar; fluxos intactos. Mobile 390: fachada em 2 colunas
-e elevador em botões de andar.
+Identidade atual: sidebar branca de contexto do condomínio (foto, seletor,
+CTA de taxas, navegação agrupada Operação/Comunidade/Financeiro com
+contadores de fila e widget de exceções do dia — ocorrências abertas,
+taxas vencidas e próxima assembleia), fundo #F7F8FA/branco, Inter 13px,
+raio máximo 6px, cor só como acento fino carmim #9F1239, botão primário
+neutro escuro, tabela densa tabular. Landing sóbria com a tabela do
+rateio por fração ideal como prova interativa. Ícones Lucide
+(lucide-vue-next); bandeiras flag-icons embutidas.
 
-Divergência resolvida: identidade declarada era neutro enterprise com carmim
-fino; o carmim foi promovido a campo bordô e o logo de três barras virou a
-fachada/telhado.
-
-Referências (princípio, sem copiar visual/copy/números): Superlógica
-Condomínios https://superlogica.com/condominios (financeiro, inadimplência e
-morador num ecossistema); TownSq
-https://contato.townsq.com.br/gestao-financeira-para-sindicos-profissionais/
-(prestação de contas transparente como prova).
-
-Verificação: npm run check verde (vue-tsc, eslint, prettier), npm test 18/18,
-npm run screenshots regenerou capturas 1440/390 (olhadas: landing, mobile e
-app), npm run test:e2e 3/3.
-
-Régua de beleza (autoavaliação): 8,9/10. Refino: telhado em barras âmbar,
-janela paga com brilho contido e elevador com indicador de andar.
-Portão Gemini: pendente (acesso bloqueado).
+Nome Habora adotado em 20/12/2026, substituindo o nome anterior
+(homônimo de software e de construtora no Brasil, domínio .com.br
+registrado e terminação repetida com vizinhos do portfólio).

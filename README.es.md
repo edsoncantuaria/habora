@@ -1,8 +1,9 @@
-# Mevra
+# Habora
 
-Condominios en Mevra: condominios, unidades y residentes con foto, cuota mensual repartida por fracción ideal, cobro de 1 a 12 cuotas (con pago parcial), morosidad con multa e intereses configurables, asambleas con orden del día, votación por unidad y acta, incidencias con foto, portería con visitantes y paquetes y rendición de cuentas mensual.
+Condominios en Habora: condominios, unidades y residentes con foto, cuota mensual repartida por fracción ideal, cobro de 1 a 12 cuotas (con pago parcial), morosidad con multa e intereses configurables, asambleas con orden del día, votación por unidad y acta, incidencias con foto, portería con visitantes y paquetes y rendición de cuentas mensual.
 
-![Landing de Mevra](capturas/landing-1440.png)
+![Landing de Habora](capturas/landing-1440.png)
+![Hoy en el condominio](capturas/inicio-1440.png)
 ![Cobros y morosidad](capturas/cobrancas-1440.png)
 ![Cobros en el celular](capturas/cobrancas-390.png)
 
@@ -30,7 +31,7 @@ npm run build
 npm start          # http://localhost:4173
 ```
 
-La configuración viene de variables de entorno (ver `.env.example`): `PORT`, `APP_URL`, `MEVRA_DB`, SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) para recuperar la contraseña y proveedores de pago (`PIX_KEY`, `PIX_CITY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`). Sin SMTP o sin proveedor, la acción afectada falla con un error claro que nombra la variable faltante — nada se simula.
+La configuración viene de variables de entorno (ver `.env.example`): `PORT`, `APP_URL`, `HABORA_DB`, SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) para recuperar la contraseña y proveedores de pago (`PIX_KEY`, `PIX_CITY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`). Sin SMTP o sin proveedor, la acción afectada falla con un error claro que nombra la variable faltante — nada se simula.
 
 ## Verificar
 
@@ -43,4 +44,4 @@ npm run screenshots
 
 ## Publicar
 
-Ejecuto el proceso compilado detrás de cualquier proxy inverso, con las variables de arriba y un volumen persistente para `MEVRA_DB`. Apunto los webhooks de Stripe y Mercado Pago a `/api/webhooks/stripe` y `/api/webhooks/mercadopago` en el `APP_URL` público.
+Ejecuto el proceso compilado detrás de cualquier proxy inverso, con las variables de arriba y un volumen persistente para `HABORA_DB`. Apunto los webhooks de Stripe y Mercado Pago a `/api/webhooks/stripe` y `/api/webhooks/mercadopago` en el `APP_URL` público.

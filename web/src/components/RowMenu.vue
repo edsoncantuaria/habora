@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue";
+import { Ellipsis } from "lucide-vue-next";
 import { t } from "../i18n";
 
 export interface RowMenuItem {
@@ -34,7 +35,8 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
       :aria-label="props.label ?? t('moreActions')"
       @click="open = !open"
     >
-      {{ props.label ?? "\u2026" }}
+      <span v-if="props.label">{{ props.label }}</span>
+      <Ellipsis v-else :size="15" aria-hidden="true" />
     </button>
     <span v-if="open" class="menu-pop">
       <button

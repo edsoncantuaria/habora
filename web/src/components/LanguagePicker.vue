@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { Check, ChevronDown } from "lucide-vue-next";
 import flagBr from "../assets/flags/br.svg";
 import flagUs from "../assets/flags/us.svg";
 import flagEs from "../assets/flags/es.svg";
@@ -52,7 +53,7 @@ function pick(value: string) {
     >
       <img class="lang-flag" :src="current.flag" alt="" aria-hidden="true" />
       <span>{{ current.code }}</span>
-      <span aria-hidden="true" class="lang-chev">▾</span>
+      <ChevronDown :size="13" aria-hidden="true" class="lang-chev" />
     </button>
     <div v-if="open" class="lang-menu" role="listbox" :aria-label="label">
       <button
@@ -69,9 +70,12 @@ function pick(value: string) {
       >
         <img class="lang-flag" :src="o.flag" alt="" aria-hidden="true" />
         <span>{{ o.code }}</span>
-        <span v-if="o.value === value" aria-hidden="true" class="lang-check">
-          ✓
-        </span>
+        <Check
+          v-if="o.value === value"
+          :size="13"
+          aria-hidden="true"
+          class="lang-check"
+        />
       </button>
     </div>
   </div>

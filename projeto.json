@@ -1,28 +1,28 @@
 {
   "anti_padrao": [
-    "fundo neutro enterprise com filete fino",
-    "Inter como fonte principal",
-    "hero em 2 colunas com screenshot",
-    "grade de cards iguais",
-    "lista e detalhe permanente como landing",
-    "kanban genérico"
+    "sidebar saturada ou colorida",
+    "fundo creme ou pastel tingido",
+    "fonte display pesada ou arredondada",
+    "metáfora de fachada mandando na tela",
+    "grade de KPI iguais",
+    "painel permanente de filtro ou detalhe"
   ],
-  "campo": "bordô profundo #5E0B24 dominante na landing e na topbar, janelas âmbar #F2B04E para taxa paga e creme #F7EAD9 de texto",
+  "campo": "neutro enterprise #F7F8FA/branco com acento carmim fino #9F1239",
   "descricao": "Condomínios: unidades e moradores com foto, taxa condominial com rateio por fração ideal, cobrança Pix/Stripe/Mercado Pago 1-12x parcial, inadimplência com juros e multa configuráveis, assembleias com pauta, votação e ata, ocorrências com foto, portaria com visitantes e encomendas e prestação de contas mensal.",
   "fontes": [
-    "Plus Jakarta Sans Variable"
+    "Inter Variable"
   ],
-  "forma": "fachada de prédio em bordô com grade de janelas-unidades que acendem âmbar quando a taxa está paga, telhado em barras âmbar, porta em arco no térreo e elevador de andares como navegação",
-  "layout": "Forma: fachada em bordô com janelas-unidades que acendem, telhado em barras e porta em arco; Navegação: elevador de andares na landing e topbar bordô com abas/barra inferior no app; Anti-padrão: neutro enterprise, Inter, hero 2 colunas, cards iguais, lista+detalhe, kanban; Campo: bordô #5E0B24 com âmbar #F2B04E e creme #F7EAD9; condomínios em Vue 3 + Hono + node:sqlite, rateio por fração ideal, cobrança Pix/Stripe/Mercado Pago 1-12x parcial, assembleia com voto, portaria e prestação de contas; animação-assinatura: janela acende/apaga ao alternar a taxa e o painel do andar entra subindo, reduced-motion troca direto",
-  "navegacao": "na landing, subir de andar pelo elevador (Térreo Portaria, 1º Rateio, 2º Cobrança, Cobertura Contas) e tocar nas janelas da fachada; no app, topbar bordô com abas que vira barra inferior no celular",
-  "nome": "Mevra",
+  "forma": "sidebar branca de contexto do condomínio com foto, seletor, CTA de taxas, navegação agrupada com contadores e widget de exceções do dia",
+  "layout": "Sidebar Accord/Criterion branca; landing sóbria com tabela do rateio como prova; condomínios em Vue 3 + Hono + node:sqlite",
+  "navegacao": "sidebar agrupada Operação/Comunidade/Financeiro no desktop; barra inferior padrão no celular",
+  "nome": "Habora",
   "paleta": [
-    "#5E0B24 bordô profundo (campo da landing e topbar do app)",
-    "#43071A bordô profundo escuro",
-    "#F7EAD9 creme de janela acesa e texto sobre bordô",
-    "#F2B04E âmbar de janela paga e ação primária",
-    "#F6EFE9 fundo quente do app logado",
-    "#2B1218 tinta"
+    "#F7F8FA fundo",
+    "#FFFFFF superfície e sidebar",
+    "#E3E6EA borda fina",
+    "#1A1D21 texto e botão primário",
+    "#5F6B7A texto secundário",
+    "#9F1239 carmim, acento fino"
   ],
-  "slug": "mevra"
+  "slug": "habora"
 }

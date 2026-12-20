@@ -140,7 +140,9 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
     page.getByRole("heading", { name: "Hoje no condomínio" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ver taxas do mês" }),
+    page
+      .getByRole("complementary")
+      .getByRole("button", { name: "Ver taxas do mês" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Plano" }).first().click();
   await expect(page.getByText("Profissional").first()).toBeVisible();

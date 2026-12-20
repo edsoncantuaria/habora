@@ -31,7 +31,7 @@ import {
   verifyStripeSignature,
 } from "./util.js";
 
-const COOKIE = "mevra_session";
+const COOKIE = "habora_session";
 const authLimiter = new RateLimiter(20, 15 * 60 * 1000);
 
 function startSession(c: Ctx, userId: string, companyId: string): void {
@@ -77,7 +77,7 @@ export function createApp(deps: AppDeps): App {
     return c.json({ error: "Algo falhou aqui dentro. Tente de novo." }, 500);
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true, app: "mevra" }));
+  app.get("/api/health", (c) => c.json({ ok: true, app: "habora" }));
 
   app.post("/api/auth/register", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
@@ -186,8 +186,8 @@ export function createApp(deps: AppDeps): App {
       );
       await deps.mailer.send(
         email,
-        "Mevra — trocar senha",
-        `Oi, ${user.name}. Foi pedida a troca da senha da Mevra. ` +
+        "Habora — trocar senha",
+        `Oi, ${user.name}. Foi pedida a troca da senha da Habora. ` +
           `Abra este link em até 1 hora: ${deps.paymentEnv.appUrl}/?reset=${raw}\n` +
           "Se não foi você, ignore este e-mail.",
       );
@@ -355,7 +355,7 @@ export function createApp(deps: AppDeps): App {
       }
       const index = join(deps.staticDir as string, "index.html");
       if (existsSync(index)) return c.html(readFileSync(index, "utf8"));
-      return c.text("Mevra", 404);
+      return c.text("Habora", 404);
     });
   }
   return app;
