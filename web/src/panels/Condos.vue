@@ -4,6 +4,7 @@ import { api } from "../api";
 import Modal from "../components/Modal.vue";
 import PhotoField from "../components/PhotoField.vue";
 import { t } from "../i18n";
+import { START_KEY } from "../ui";
 import type { Condo, Unit } from "../types";
 import Residents from "./Residents.vue";
 import {
@@ -53,7 +54,14 @@ async function loadDetail() {
   }
 }
 watch(() => props.selectedId, loadDetail);
-onMounted(loadDetail);
+onMounted(() => {
+  void loadDetail();
+  const starter = sessionStorage.getItem(START_KEY);
+  if (starter === null) return;
+  sessionStorage.removeItem(START_KEY);
+  openCondo(null);
+  form.value.name = starter;
+});
 
 function openCondo(condo: Condo | null) {
   editingCondo.value = condo;
@@ -283,7 +291,7 @@ async function doDeleteUnit() {
         </div>
 
         <div v-if="detailTab === 'units'" class="panel">
-          <div class="panel-pad" style="padding-bottom: 0">
+          <div class="panel-pad" style="padding-bottom: 10px">
             <div class="section-title">
               <h2>{{ t("units") }}</h2>
               <span class="spacer" />

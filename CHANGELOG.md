@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-20
+
+- New identity: night-blue ink with cobalt only on the primary action, Sora + Manrope, pill controls, separation by value without shadows, status by shape and color.
+- App navigation as a building index: 68px condo rail plus 224px context panel; mobile condo selector on top and night-blue bottom bar.
+- New KeyRound arch logo and favicon.
+- New landing: rotating hero word, interactive unit map with real fee split, four stacked acts, rolling counters; static under reduced motion. The hero field carries the condo name into sign-up.
+- New sign-in/sign-up screen.
+- Assemblies can be rescheduled and cancelled; tickets can be cancelled; every payment has a printable receipt (`GET /api/payments/:id/receipt`).
+- Menu counters refresh after any write.
+- Integration and e2e coverage for screens talking to each other.
+
 ## 1.1.0 — 2026-12-20
 
 - Renamed to Habora; white condo-context sidebar with grouped navigation, queue counters and today-exceptions widget.

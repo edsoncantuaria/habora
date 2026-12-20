@@ -1,28 +1,42 @@
 {
   "anti_padrao": [
-    "sidebar saturada ou colorida",
-    "fundo creme ou pastel tingido",
-    "fonte display pesada ou arredondada",
-    "metáfora de fachada mandando na tela",
+    "sidebar branca com filete",
+    "Inter, CTA preto, fundo F7F8FA",
+    "rail sálvia ou barra grafite dos irmãos",
     "grade de KPI iguais",
-    "painel permanente de filtro ou detalhe"
+    "sombra decorativa",
+    "cor cromática além do cobalto"
   ],
-  "campo": "neutro enterprise #F7F8FA/branco com acento carmim fino #9F1239",
+  "campo": "azul-noite #14202E (trilho, hero, barra inferior) com cobalto #3454D1 só na ação primária e no item ativo; superfícies claras azuladas #EEF2F7/#E2E9F2 e branco, sem sombra",
   "descricao": "Condomínios: unidades e moradores com foto, taxa condominial com rateio por fração ideal, cobrança Pix/Stripe/Mercado Pago 1-12x parcial, inadimplência com juros e multa configuráveis, assembleias com pauta, votação e ata, ocorrências com foto, portaria com visitantes e encomendas e prestação de contas mensal.",
   "fontes": [
-    "Inter Variable"
+    "Sora Variable (display 500/560)",
+    "Manrope Variable (UI 450-600, tabular)"
   ],
-  "forma": "sidebar branca de contexto do condomínio com foto, seletor, CTA de taxas, navegação agrupada com contadores e widget de exceções do dia",
-  "layout": "Sidebar Accord/Criterion branca; landing sóbria com tabela do rateio como prova; condomínios em Vue 3 + Hono + node:sqlite",
-  "navegacao": "sidebar agrupada Operação/Comunidade/Financeiro no desktop; barra inferior padrão no celular",
+  "forma": "logo KeyRound em arco (topo cheio, base 6px); controles pill; unidades em tile de arco 14/8; cards 16-28px; sem sombra, separação por valor; status por forma + cor (círculo, losango, triângulo)",
+  "layout": "landing: hero azul-noite com prova interativa (mapa de unidades + rateio real) → quatro atos empilhados (ScrollStack) → contadores → planos; app: índice do prédio em duas colunas (trilho 68px + painel 224px)",
+  "navegacao": "trilho azul-noite 68px com foto/iniciais dos condomínios (ativo cobalto) + painel 224px claro (condo ativo, CTA, grupos Operação/Comunidade/Financeiro com contadores, exceções do dia, conta e bandeiras); celular: seletor de condomínio no topo + barra inferior azul-noite",
   "nome": "Habora",
   "paleta": [
-    "#F7F8FA fundo",
-    "#FFFFFF superfície e sidebar",
-    "#E3E6EA borda fina",
-    "#1A1D21 texto e botão primário",
-    "#5F6B7A texto secundário",
-    "#9F1239 carmim, acento fino"
+    "#14202E azul-noite (tinta)",
+    "#3454D1 cobalto (só ação primária/ativo)",
+    "#B9C9FF cobalto claro (sobre azul-noite)",
+    "#EEF2F7 campo",
+    "#E2E9F2 painel lateral",
+    "#FFFFFF superfície",
+    "#DBE2EC linha",
+    "#566579 texto secundário"
   ],
-  "slug": "habora"
+  "slug": "habora",
+  "movimento": "palavra do hero rotaciona (taxa/assembleia/portaria); atos da landing empilham e assentam na rolagem; contadores rolam; unidades acendem conforme pagam; reduced-motion estático",
+  "icone": "KeyRound (lucide-vue-next) em arco azul-noite; favicon e docs/assets/logo.svg com o mesmo desenho",
+  "fingerprint": {
+    "gate": "≥4 de 6 contra cada comparável; conferido em _padrao/fingerprints.md e contra Velmia (rail sálvia, Fraunces/Outfit, HeartPulse em disco), Vekaro (barra grafite, Archivo/Plex, Gauge em placa) e o Habora anterior (sidebar branca, Inter, CTA preto)",
+    "layout": "hero + prova interativa + atos empilhados / índice de prédio em 2 colunas",
+    "tipografia": "Sora + Manrope",
+    "cor": "azul-noite + cobalto único",
+    "forma": "arco + pill + status por forma",
+    "navegacao": "trilho de condomínios + painel de contexto",
+    "movimento": "palavra rotativa, ScrollStack, contadores, unidades acendendo"
+  }
 }

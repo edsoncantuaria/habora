@@ -1,0 +1,450 @@
+/* Índice do prédio: trilho 68px com os condomínios + painel 224px de contexto */
+.logo-arch {
+  --logo-w: 28px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--logo-w);
+  height: calc(var(--logo-w) * 1.25);
+  border-radius: calc(var(--logo-w) / 2) calc(var(--logo-w) / 2) 6px 6px;
+  padding-top: calc(var(--logo-w) * 0.08);
+}
+.logo-arch.tone-light {
+  background: var(--ink);
+  color: #fff;
+}
+.logo-arch.tone-rail {
+  background: #0d1722;
+  color: var(--cobalt-light);
+  border: 1px solid var(--ink-3);
+}
+.shell {
+  display: grid;
+  grid-template-columns: 68px 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0 14px;
+  background: var(--ink);
+}
+.rail-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 0;
+  width: 100%;
+}
+.rail-list::-webkit-scrollbar {
+  display: none;
+}
+.rail-condo {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--ink-2);
+  color: #c4d0e0;
+  font-family: "Sora Variable", sans-serif;
+  font-size: 13px;
+  font-weight: 540;
+  overflow: visible;
+  padding: 0;
+  transition: background 160ms ease;
+}
+.rail-condo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.rail-condo:hover {
+  background: var(--ink-3);
+}
+.rail-condo.active {
+  background: var(--cobalt);
+  color: #fff;
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+.rail-condo.active::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 10px;
+  width: 4px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: var(--cobalt-light);
+}
+.rail-add {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed var(--ink-3);
+  background: none;
+  color: #8fa2ba;
+}
+.rail-add:hover {
+  color: #fff;
+  border-color: #8fa2ba;
+}
+.rail button:focus-visible {
+  outline: 2px solid var(--cobalt-light);
+}
+.panel-side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 12px 12px;
+  background: var(--side);
+  overflow-y: auto;
+}
+.side-brand {
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.side-brand .company-name {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.condo-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.condo-card-photo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+  display: grid;
+  place-items: center;
+  font-family: "Sora Variable", sans-serif;
+  font-weight: 540;
+  overflow: hidden;
+}
+.condo-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.condo-card strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.condo-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.condo-card > span:last-child {
+  min-width: 0;
+}
+.condo-card strong,
+.condo-card small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.side-cta {
+  width: 100%;
+}
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 10px;
+  margin-bottom: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: none;
+  background: none;
+  color: #33445a;
+  font-weight: 560;
+  text-align: left;
+  padding: 6px 10px;
+  min-height: 34px;
+  border-radius: 999px;
+  transition: background 140ms ease;
+}
+.nav-item:hover {
+  background: #d4deeb;
+}
+.nav-item.active {
+  color: var(--cobalt);
+  font-weight: 620;
+  background: var(--surface);
+}
+.nav-item-label {
+  flex: 1;
+}
+.nav-count {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink);
+  background: #cfd9e7;
+  border-radius: 999px;
+  padding: 0 7px;
+  line-height: 18px;
+  min-width: 20px;
+  text-align: center;
+}
+.nav-item.active .nav-count {
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+}
+.side-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: #d9e2ee;
+}
+.widget-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 999px;
+  min-height: 30px;
+}
+.widget-row:hover {
+  background: #cdd8e6;
+}
+.widget-row > span:nth-child(2) {
+  flex: 1;
+}
+.widget-row strong {
+  font-weight: 650;
+}
+.widget-row .dot {
+  width: 8px;
+  height: 8px;
+  background: var(--warn);
+  flex: none;
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.9);
+}
+.widget-row .dot.error {
+  background: var(--error);
+  border-radius: 0;
+  transform: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.widget-assembly small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.widget-empty {
+  padding: 0 8px;
+}
+.side-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.side-foot .menu-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.account-btn {
+  width: 100%;
+  justify-content: space-between;
+}
+.account-btn strong {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  right: auto;
+  left: 0;
+}
+.shell-main {
+  min-width: 0;
+}
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 28px;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.page-head .spacer {
+  flex: 1;
+}
+.mobile-bar,
+.mobile-condo,
+.bottom-bar,
+.more-sheet {
+  display: none;
+}
+@media (min-width: 721px) {
+  .shell .dash-head .btn.primary {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    display: block;
+  }
+  .rail,
+  .panel-side {
+    display: none;
+  }
+  .page {
+    padding: 14px 14px 92px;
+  }
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 14px;
+  }
+  .mobile-bar .brand {
+    color: #fff;
+  }
+  .mobile-bar .btn.ghost {
+    background: var(--ink-2);
+    border-color: var(--ink-3);
+    color: #fff;
+  }
+  .mobile-bar .lang-btn {
+    background: var(--ink-2);
+    border-color: var(--ink-3);
+    color: #fff;
+  }
+  .mobile-condo {
+    display: block;
+    padding: 12px 14px 0;
+  }
+  .bottom-bar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--ink);
+    padding: 4px 6px 6px;
+  }
+  .bottom-bar button {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    background: none;
+    color: #98a9c0;
+    padding: 9px 2px 8px;
+    font-size: 11px;
+    font-weight: 560;
+    min-height: 52px;
+  }
+  .bottom-bar button.active {
+    color: #fff;
+    font-weight: 650;
+  }
+  .bottom-bar button.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 22px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--cobalt-light);
+  }
+  .more-sheet {
+    position: fixed;
+    bottom: 60px;
+    left: 8px;
+    right: 8px;
+    z-index: 49;
+    background: var(--ink-2);
+    border-radius: 20px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .more-sheet button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    background: none;
+    text-align: left;
+    padding: 13px 8px;
+    color: #fff;
+    font-weight: 560;
+  }
+}

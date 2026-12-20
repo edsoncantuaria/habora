@@ -20,6 +20,8 @@ export function toast(
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (toastState.message = ""), 6000);
 }
+/** Nome digitado na landing: abre o cadastro do condomínio já preenchido. */
+export const START_KEY = "habora-start-condo";
 export function fail(err: unknown): void {
   toast(err instanceof Error ? err.message : String(err), "error");
 }
@@ -108,4 +110,11 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
+}
+
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+export function formatInt(value: number): string {
+  return new Intl.NumberFormat(localeState.locale).format(Math.round(value));
 }

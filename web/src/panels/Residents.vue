@@ -79,7 +79,7 @@ async function remove(resident: Resident) {
 </script>
 <template>
   <div class="panel">
-    <div class="panel-pad" style="padding-bottom: 0">
+    <div class="panel-pad" style="padding-bottom: 10px">
       <div class="section-title">
         <h2>{{ t("residents") }}</h2>
         <span class="spacer" />

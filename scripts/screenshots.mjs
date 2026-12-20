@@ -220,6 +220,20 @@ async function shot(page, name, width, height = 900) {
   process.stdout.write(`capturas/${name}-${width}.png\n`);
 }
 
+async function shotAt(page, name, width, selector, height = 900) {
+  await page.setViewportSize({ width, height });
+  await page.goto(BASE);
+  await page.waitForTimeout(300);
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  await page.evaluate((sel) => {
+    const top = document.querySelector(sel).getBoundingClientRect().top;
+    window.scrollBy(0, top - 90);
+  }, selector);
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: `capturas/${name}-${width}.png` });
+  process.stdout.write(`capturas/${name}-${width}.png\n`);
+}
+
 try {
   await waitHealth();
   mkdirSync("capturas", { recursive: true });
@@ -245,6 +259,9 @@ try {
   await page.getByRole("button", { name: "Assembleias" }).first().click();
   await page.waitForTimeout(400);
   await shot(page, "assembleias", 1440);
+  await page.getByRole("button", { name: "Ocorrências" }).first().click();
+  await page.waitForTimeout(400);
+  await shot(page, "ocorrencias", 1440);
   await page.getByRole("button", { name: "Contas" }).first().click();
   await page.waitForTimeout(400);
   await shot(page, "contas", 1440);
@@ -262,7 +279,12 @@ try {
   await landing.goto(BASE);
   await landing.waitForTimeout(500);
   await shot(landing, "landing", 1440);
+  await shotAt(landing, "landing-atos", 1440, "#act3");
+  await shotAt(landing, "landing-atos", 390, "#act3", 844);
   await shot(landing, "landing", 390, 844);
+  await landing.getByRole("button", { name: "Entrar na conta" }).click();
+  await shot(landing, "login", 1440);
+  await shot(landing, "login", 390, 844);
   await browser.close();
 } finally {
   server.kill();

@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, type Component } from "vue";
 import {
   Building2,
   CalendarCheck,
   Ellipsis,
   House,
   Landmark,
+  Plus,
   ReceiptText,
   ShieldCheck,
   Wallet,
   Wrench,
 } from "lucide-vue-next";
-import { api } from "./api";
+import { CHANGED_EVENT, api } from "./api";
 import Auth from "./Auth.vue";
 import Landing from "./Landing.vue";
 import Logo from "./components/Logo.vue";
 import Picker from "./components/Picker.vue";
+import AccountMenu from "./components/AccountMenu.vue";
 import LanguagePicker from "./components/LanguagePicker.vue";
 import { localeState, setLocale, t, type Locale } from "./i18n";
 import Accounts from "./panels/Accounts.vue";
@@ -27,7 +29,7 @@ import Gate from "./panels/Gate.vue";
 import Plan from "./panels/Plan.vue";
 import Tickets from "./panels/Tickets.vue";
 import type { Condo, Me } from "./types";
-import { isoToBr, toastState } from "./ui";
+import { START_KEY, initials, isoToBr, toastState } from "./ui";
 
 const me = ref<Me | null>(null);
 const view = ref<"landing" | "auth" | "app">("landing");
@@ -37,7 +39,6 @@ const tab = ref("home");
 const condos = ref<Condo[]>([]);
 const selectedCondoId = ref(localStorage.getItem("habora-condo") ?? "");
 const moreOpen = ref(false);
-const accountOpen = ref(false);
 
 interface Dash {
   overdueCount: number;
@@ -107,6 +108,7 @@ async function loadCondos() {
 async function enterApp(payload: Me) {
   me.value = payload;
   view.value = "app";
+  if (sessionStorage.getItem(START_KEY) !== null) tab.value = "condos";
   await loadCondos();
   await loadDash();
 }
@@ -130,7 +132,16 @@ async function logout() {
   view.value = "landing";
   tab.value = "home";
 }
+let dashTimer = 0;
+function scheduleDash() {
+  window.clearTimeout(dashTimer);
+  dashTimer = window.setTimeout(() => {
+    if (view.value === "app") void loadDash();
+  }, 250);
+}
+onBeforeUnmount(() => window.removeEventListener(CHANGED_EVENT, scheduleDash));
 onMounted(async () => {
+  window.addEventListener(CHANGED_EVENT, scheduleDash);
   const params = new URLSearchParams(location.search);
   const reset = params.get("reset");
   if (reset) {
@@ -166,29 +177,59 @@ onMounted(async () => {
     @switch="(m) => (authMode = m)"
   />
   <div v-else-if="me" class="shell">
-    <aside class="sidebar">
-      <div class="sidebar-brand">
-        <span class="brand"><Logo /> Habora</span>
+    <aside class="rail" :aria-label="t('selectCondo')">
+      <Logo :size="30" tone="rail" />
+      <div class="rail-list">
+        <button
+          v-for="condo in condos"
+          :key="condo.id"
+          type="button"
+          class="rail-condo"
+          :class="{ active: condo.id === selectedCondoId }"
+          :aria-label="condo.name"
+          :aria-pressed="condo.id === selectedCondoId"
+          :title="condo.name"
+          @click="selectCondo(condo.id)"
+        >
+          <img v-if="condo.photo" :src="condo.photo" alt="" />
+          <span v-else>{{ initials(condo.name) }}</span>
+        </button>
+        <button
+          type="button"
+          class="rail-add"
+          :aria-label="t('goCondos')"
+          :title="t('goCondos')"
+          @click="go('condos')"
+        >
+          <Plus :size="18" aria-hidden="true" />
+        </button>
+      </div>
+    </aside>
+    <aside class="panel-side">
+      <div class="side-brand">
+        <span class="brand">Habora</span>
         <span class="company-name">{{ me.company.name }}</span>
       </div>
-      <div v-if="condos.length" class="condo-context">
-        <img
-          v-if="selectedCondo?.photo"
-          :src="selectedCondo.photo"
-          alt=""
-          class="condo-thumb"
-        />
-        <Picker
-          :model-value="selectedCondoId"
-          :label="t('selectCondo')"
-          :options="condos.map((c) => ({ value: c.id, label: c.name }))"
-          @update:model-value="selectCondo"
-        />
+      <div v-if="selectedCondo" class="condo-card">
+        <span class="condo-card-photo">
+          <img v-if="selectedCondo.photo" :src="selectedCondo.photo" alt="" />
+          <span v-else>{{ initials(selectedCondo.name) }}</span>
+        </span>
+        <span>
+          <strong>{{ selectedCondo.name }}</strong>
+          <small>{{ selectedCondo.address || t("units") }}</small>
+        </span>
       </div>
-      <button type="button" class="btn primary sidebar-cta" @click="go('fees')">
+      <button
+        v-if="tab !== 'fees'"
+        type="button"
+        class="btn side-cta"
+        :class="tab === 'home' ? 'primary' : 'ghost'"
+        @click="go('fees')"
+      >
         {{ t("seeFees") }}
       </button>
-      <nav class="sidebar-nav" aria-label="Habora">
+      <nav class="side-nav" aria-label="Habora">
         <div v-for="group in GROUPS" :key="group.label" class="nav-group">
           <p class="nav-group-label">{{ t(group.label) }}</p>
           <button
@@ -208,7 +249,7 @@ onMounted(async () => {
           </button>
         </div>
       </nav>
-      <div v-if="dash" class="sidebar-widget">
+      <div v-if="dash" class="side-widget">
         <p class="nav-group-label">{{ t("sidebarToday") }}</p>
         <button
           v-if="dash.ticketsOpen"
@@ -216,7 +257,7 @@ onMounted(async () => {
           class="widget-row"
           @click="go('tickets')"
         >
-          <span class="dot warn" />
+          <span class="dot" />
           <span>{{ t("dashTickets") }}</span>
           <strong>{{ dash.ticketsOpen }}</strong>
         </button>
@@ -252,82 +293,26 @@ onMounted(async () => {
           {{ t("todayEmpty") }}
         </p>
       </div>
-      <div class="sidebar-foot">
+      <div class="side-foot">
         <LanguagePicker
           :value="localeState.locale"
           :label="t('language')"
           @change="(v: string) => setLocale(v as Locale)"
         />
-        <span class="menu-wrap">
-          <button
-            type="button"
-            class="btn ghost account-btn"
-            aria-haspopup="menu"
-            :aria-expanded="accountOpen"
-            :aria-label="t('accountActions')"
-            @click="accountOpen = !accountOpen"
-          >
-            <strong>{{ me.user.name }}</strong>
-            <Ellipsis :size="15" aria-hidden="true" />
-          </button>
-          <span v-if="accountOpen" class="menu-pop menu-up" role="menu">
-            <span class="menu-note">{{ me.user.email }}</span>
-            <button
-              type="button"
-              role="menuitem"
-              @click="
-                accountOpen = false;
-                go('plan');
-              "
-            >
-              {{ t("tabPlan") }}
-            </button>
-            <button type="button" role="menuitem" @click="logout">
-              {{ t("logout") }}
-            </button>
-          </span>
-        </span>
+        <AccountMenu :user="me.user" up @plan="go('plan')" @logout="logout" />
       </div>
     </aside>
 
     <div class="shell-main">
       <header class="mobile-bar">
-        <span class="brand"><Logo /> Habora</span>
+        <span class="brand"><Logo :size="24" tone="rail" /> Habora</span>
         <span class="topbar-spacer" />
         <LanguagePicker
           :value="localeState.locale"
           :label="t('language')"
           @change="(v: string) => setLocale(v as Locale)"
         />
-        <span class="menu-wrap">
-          <button
-            type="button"
-            class="btn ghost"
-            aria-haspopup="menu"
-            :aria-expanded="accountOpen"
-            :aria-label="t('accountActions')"
-            @click="accountOpen = !accountOpen"
-          >
-            <strong>{{ me.user.name }}</strong>
-            <Ellipsis :size="15" aria-hidden="true" />
-          </button>
-          <span v-if="accountOpen" class="menu-pop" role="menu">
-            <span class="menu-note">{{ me.user.email }}</span>
-            <button
-              type="button"
-              role="menuitem"
-              @click="
-                accountOpen = false;
-                go('plan');
-              "
-            >
-              {{ t("tabPlan") }}
-            </button>
-            <button type="button" role="menuitem" @click="logout">
-              {{ t("logout") }}
-            </button>
-          </span>
-        </span>
+        <AccountMenu :user="me.user" @plan="go('plan')" @logout="logout" />
       </header>
       <div v-if="condos.length" class="mobile-condo">
         <Picker

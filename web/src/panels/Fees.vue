@@ -4,6 +4,7 @@ import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
 import Modal from "../components/Modal.vue";
 import Picker from "../components/Picker.vue";
+import ReceiptModal from "../components/ReceiptModal.vue";
 import RowMenu from "../components/RowMenu.vue";
 import { t } from "../i18n";
 import type { Charge, Fee } from "../types";
@@ -38,6 +39,7 @@ const delinquency = ref<
 >([]);
 const competence = ref(currentCompetenceBr());
 const statusFilter = ref("all");
+const receiptId = ref("");
 const modal = ref<"" | "generate" | "charge" | "pay" | "history" | "cancel">(
   "",
 );
@@ -309,7 +311,7 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
     </div>
 
     <div class="panel">
-      <div class="panel-pad" style="padding-bottom: 0">
+      <div class="panel-pad" style="padding-bottom: 10px">
         <h2>{{ t("delinquency") }}</h2>
       </div>
       <div v-if="delinquency.length === 0" class="empty">
@@ -433,11 +435,18 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
             {{ charge.status }}
           </span>
         </p>
-        <p v-for="payment in history.payments" :key="payment.id">
+        <p v-for="payment in history.payments" :key="payment.id" class="row">
           <strong>{{ money(payment.amountCents) }}</strong>
           <span class="hint"
             >· {{ payment.method }} · {{ isoToBr(payment.paidAt) }}</span
           >
+          <button
+            type="button"
+            class="btn link"
+            @click="receiptId = payment.id"
+          >
+            {{ t("receipt") }}
+          </button>
         </p>
         <p
           v-if="history.charges.length === 0 && history.payments.length === 0"
@@ -447,5 +456,11 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
         </p>
       </div>
     </Modal>
+
+    <ReceiptModal
+      v-if="receiptId"
+      :payment-id="receiptId"
+      @close="receiptId = ''"
+    />
   </div>
 </template>

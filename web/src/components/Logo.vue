@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { Building2 } from "lucide-vue-next";
-defineProps<{ size?: number }>();
+import { KeyRound } from "lucide-vue-next";
+withDefaults(defineProps<{ size?: number; tone?: "light" | "rail" }>(), {
+  size: 28,
+  tone: "light",
+});
 </script>
 <template>
-  <Building2
-    :size="size ?? 20"
-    :stroke-width="1.8"
-    class="logo-mark"
+  <span
+    class="logo-arch"
+    :class="`tone-${tone}`"
+    :style="{ '--logo-w': `${size}px` }"
     aria-hidden="true"
-  />
+  >
+    <KeyRound :size="Math.round(size * 0.58)" :stroke-width="1.9" />
+  </span>
 </template>

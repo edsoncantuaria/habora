@@ -24,6 +24,7 @@ const props = defineProps<{ condoId: string }>();
 const tickets = ref<Ticket[]>([]);
 const units = ref<Unit[]>([]);
 const modal = ref(false);
+const cancelling = ref<Ticket | null>(null);
 const form = ref({
   title: "",
   description: "",
@@ -80,7 +81,13 @@ async function setStatus(ticket: Ticket, status: string) {
     fail(err);
   }
 }
+async function confirmCancel() {
+  if (!cancelling.value) return;
+  await setStatus(cancelling.value, "cancelled");
+  cancelling.value = null;
+}
 function statusChip(status: string): { label: string; cls: string } {
+  if (status === "cancelled") return { label: t("cancelled"), cls: "muted" };
   if (status === "resolved") return { label: t("resolved"), cls: "ok" };
   if (status === "in_progress")
     return { label: t("inProgress"), cls: "accent" };
@@ -154,7 +161,9 @@ function statusChip(status: string): { label: string; cls: string } {
                 {{ t("startTicket") }}
               </button>
               <button
-                v-if="ticket.status !== 'resolved'"
+                v-if="
+                  ticket.status === 'open' || ticket.status === 'in_progress'
+                "
                 type="button"
                 class="btn link"
                 @click="setStatus(ticket, 'resolved')"
@@ -162,7 +171,19 @@ function statusChip(status: string): { label: string; cls: string } {
                 {{ t("resolveTicket") }}
               </button>
               <button
-                v-if="ticket.status === 'resolved'"
+                v-if="
+                  ticket.status === 'open' || ticket.status === 'in_progress'
+                "
+                type="button"
+                class="btn link danger"
+                @click="cancelling = ticket"
+              >
+                {{ t("cancelTicket") }}
+              </button>
+              <button
+                v-if="
+                  ticket.status === 'resolved' || ticket.status === 'cancelled'
+                "
                 type="button"
                 class="btn link"
                 @click="setStatus(ticket, 'open')"
@@ -174,6 +195,22 @@ function statusChip(status: string): { label: string; cls: string } {
         </tbody>
       </table>
     </div>
+
+    <Modal
+      v-if="cancelling"
+      :title="t('cancelTicket')"
+      @close="cancelling = null"
+    >
+      <p>{{ t("confirmCancelTicket") }}</p>
+      <div class="form-actions" style="margin-top: 16px">
+        <button type="button" class="btn ghost" @click="cancelling = null">
+          {{ t("close") }}
+        </button>
+        <button type="button" class="btn primary" @click="confirmCancel">
+          {{ t("cancelTicket") }}
+        </button>
+      </div>
+    </Modal>
 
     <Modal v-if="modal" :title="t('newTicket')" @close="modal = false">
       <form class="form" @submit.prevent="create">

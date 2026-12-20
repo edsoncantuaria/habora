@@ -1,0 +1,86 @@
+.auth {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
+  min-height: 100vh;
+}
+.auth-side {
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 28px clamp(24px, 4vw, 56px) 40px;
+}
+.auth-side .brand {
+  color: #fff;
+}
+.auth-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 34ch;
+}
+.auth-pitch p {
+  font-family: "Sora Variable", sans-serif;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 480;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.auth-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  gap: 8px;
+}
+.auth-tiles span {
+  height: 44px;
+  border-radius: 14px 14px 8px 8px;
+  border: 1.5px solid var(--ink-3);
+  transition: background 400ms ease;
+}
+.auth-tiles span.lit {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+}
+.auth-main {
+  display: flex;
+  flex-direction: column;
+  padding: 18px clamp(16px, 4vw, 56px) 40px;
+}
+.auth-bar {
+  display: flex;
+  align-items: center;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 24px 0;
+}
+.auth-card h1 {
+  font-size: 26px;
+  margin-bottom: 22px;
+}
+.auth-card .btn.primary {
+  min-height: 44px;
+}
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+@media (max-width: 800px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-side {
+    padding-bottom: 24px;
+  }
+  .auth-tiles {
+    display: none;
+  }
+  .auth-pitch .auth-arch {
+    display: none;
+  }
+}

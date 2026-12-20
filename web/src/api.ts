@@ -1,3 +1,6 @@
+/** Disparado após toda gravação bem-sucedida; contadores do menu se atualizam. */
+export const CHANGED_EVENT = "habora:changed";
+
 export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
@@ -11,5 +14,7 @@ export async function api<T>(
     error?: string;
   } & T;
   if (!res.ok) throw new Error(data.error ?? `Erro ${res.status}`);
+  if (options.method && options.method !== "GET")
+    window.dispatchEvent(new Event(CHANGED_EVENT));
   return data;
 }

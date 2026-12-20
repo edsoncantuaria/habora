@@ -2,10 +2,18 @@
 
 Condominios en Habora: condominios, unidades y residentes con foto, cuota mensual repartida por fracción ideal, cobro de 1 a 12 cuotas (con pago parcial), morosidad con multa e intereses configurables, asambleas con orden del día, votación por unidad y acta, incidencias con foto, portería con visitantes y paquetes y rendición de cuentas mensual.
 
+<p align="center"><img src="docs/assets/logo.svg" alt="Habora" height="64"></p>
+
+La app es un índice del edificio en dos columnas: riel azul noche de 68px con los condominios (foto o iniciales, activo en cobalto) y panel claro de 224px con el condominio activo, la acción de cuotas, navegación agrupada (Operación, Comunidad, Finanzas) con contadores de cola y las excepciones del día. En el celular, el selector de condominio queda arriba y una barra inferior azul noche lleva la navegación.
+
 ![Landing de Habora](capturas/landing-1440.png)
+![Landing, acto 3 apilado](capturas/landing-atos-1440.png)
 ![Hoy en el condominio](capturas/inicio-1440.png)
 ![Cobros y morosidad](capturas/cobrancas-1440.png)
-![Cobros en el celular](capturas/cobrancas-390.png)
+![Condominios, unidades y residentes](capturas/condominios-1440.png)
+![Entrar](capturas/login-1440.png)
+
+Celular (390): [landing](capturas/landing-390.png) · [acto de la landing](capturas/landing-atos-390.png) · [inicio](capturas/inicio-390.png) · [cobros](capturas/cobrancas-390.png) · [entrar](capturas/login-390.png)
 
 ## Funcionalidades
 
@@ -33,12 +41,16 @@ npm start          # http://localhost:4173
 
 La configuración viene de variables de entorno (ver `.env.example`): `PORT`, `APP_URL`, `HABORA_DB`, SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) para recuperar la contraseña y proveedores de pago (`PIX_KEY`, `PIX_CITY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`). Sin SMTP o sin proveedor, la acción afectada falla con un error claro que nombra la variable faltante — nada se simula.
 
+## Landing
+
+Hero azul noche con palabra rotativa (cuota, asamblea, portería), prueba interactiva — mapa de unidades que se enciende a medida que pagan, con el presupuesto prorrateado por fracción ideal con el mismo `apportion` del servidor —, cuatro actos apilados que se asientan al desplazar (prorrateo, cobro Pix, asamblea, portería y cuentas), contadores que ruedan y los planes. `prefers-reduced-motion` entrega todo estático.
+
 ## Verificar
 
 ```bash
 npm run check      # tipos + lint + formato
 npm test           # Vitest
-npm run test:e2e   # Playwright, flujo completo del condominio
+npm run test:e2e   # Playwright: flujo completo, pantallas conversando, landing y celular
 npm run screenshots
 ```
 

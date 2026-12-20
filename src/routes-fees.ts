@@ -240,6 +240,44 @@ export function feeRoutes(app: App): void {
     return c.json({ charges, payments });
   });
 
+  app.get("/api/payments/:id/receipt", (c: Ctx) => {
+    const receipt = deps(c).db.get<{
+      id: string;
+      amountCents: number;
+      method: string;
+      paidAt: string;
+      feeId: string;
+    }>(
+      `SELECT p.id, p.amount_cents AS amountCents, p.method, p.paid_at AS paidAt,
+       p.fee_id AS feeId FROM fee_payments p WHERE p.id = ? AND p.company_id = ?`,
+      param(c, "id"),
+      session(c).companyId,
+    );
+    if (!receipt) throw new HttpError(404, "Recebimento não encontrado.");
+    const fee = decorate(c, getFee(c, receipt.feeId));
+    const condo = getCondo(c, fee.condoId);
+    const payer = deps(c).db.get<{ name: string }>(
+      `SELECT name FROM residents WHERE unit_id = ?
+       ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, created_at LIMIT 1`,
+      fee.unitId,
+    );
+    return c.json({
+      receipt: {
+        ...receipt,
+        condoName: condo.name,
+        condoDocument: condo.document,
+        unitLabel: fee.unitLabel,
+        block: fee.block,
+        competence: fee.competence,
+        payerName: payer?.name ?? "",
+        feeTotalCents: fee.totalCents,
+        feePaidCents: fee.paidCents,
+        feeRemainingCents: fee.remainingCents,
+        feeStatus: fee.status,
+      },
+    });
+  });
+
   app.get("/api/condos/:id/delinquency", (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
     const rows = deps(c).db.all<FeeRow>(

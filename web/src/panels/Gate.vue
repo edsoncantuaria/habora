@@ -123,7 +123,7 @@ const unitOptions = () =>
     </div>
     <div class="stack">
       <div class="panel">
-        <div class="panel-pad" style="padding-bottom: 0">
+        <div class="panel-pad" style="padding-bottom: 10px">
           <div class="section-title">
             <h2>{{ t("visitors") }}</h2>
             <span class="spacer" />
@@ -199,7 +199,7 @@ const unitOptions = () =>
       </div>
 
       <div class="panel">
-        <div class="panel-pad" style="padding-bottom: 0">
+        <div class="panel-pad" style="padding-bottom: 10px">
           <div class="section-title">
             <h2>{{ t("packages") }}</h2>
             <span class="spacer" />

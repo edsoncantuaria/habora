@@ -57,7 +57,7 @@ export function accountRoutes(app: App): void {
     const nextAssembly = db.get(
       `SELECT a.id, a.title, a.held_on AS heldOn, c.name AS condoName
        FROM assemblies a JOIN condos c ON c.id = a.condo_id
-       WHERE a.company_id = ? AND a.status != 'closed' AND a.held_on >= ?
+       WHERE a.company_id = ? AND a.status IN ('scheduled', 'open') AND a.held_on >= ?
        ORDER BY a.held_on LIMIT 1`,
       companyId,
       todaySP(),
@@ -72,7 +72,7 @@ export function accountRoutes(app: App): void {
       openFeesCount: openFees.n,
       overdueCount: overdue,
       ticketsOpen: count(
-        "SELECT COUNT(*) AS n FROM tickets WHERE company_id = ? AND status != 'resolved'",
+        "SELECT COUNT(*) AS n FROM tickets WHERE company_id = ? AND status NOT IN ('resolved', 'cancelled')",
       ),
       packagesWaiting: count(
         "SELECT COUNT(*) AS n FROM packages WHERE company_id = ? AND delivered_at = ''",

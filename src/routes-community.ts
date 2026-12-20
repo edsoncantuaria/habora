@@ -127,11 +127,42 @@ export function communityRoutes(app: App): void {
     const assembly = getAssembly(c, param(c, "id"));
     const input = await body<{ status?: unknown }>(c);
     const status = requireText(input.status, "o status", 20);
-    if (!["scheduled", "open", "closed"].includes(status))
-      throw new HttpError(400, "O status é agendada, aberta ou encerrada.");
+    if (!["scheduled", "open", "closed", "cancelled"].includes(status))
+      throw new HttpError(
+        400,
+        "O status é agendada, aberta, encerrada ou cancelada.",
+      );
+    if (assembly.status === "closed" || assembly.status === "cancelled")
+      throw new HttpError(
+        409,
+        "Assembleia encerrada ou cancelada não muda de status.",
+      );
+    if (status === "cancelled" && assembly.status === "open")
+      throw new HttpError(
+        409,
+        "Assembleia com votação aberta é encerrada com ata, não cancelada.",
+      );
     deps(c).db.run(
       "UPDATE assemblies SET status = ? WHERE id = ?",
       status,
+      assembly.id,
+    );
+    return c.json({ assembly: assemblyView(c, assembly.id) });
+  });
+
+  app.put("/api/assemblies/:id", async (c: Ctx) => {
+    const assembly = getAssembly(c, param(c, "id"));
+    if (assembly.status !== "scheduled")
+      throw new HttpError(409, "Só é possível remarcar assembleia agendada.");
+    const input = await body<Record<string, unknown>>(c);
+    const heldOn = requireText(input.heldOn, "a data da assembleia", 10);
+    if (!isDate(heldOn))
+      throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
+    deps(c).db.run(
+      "UPDATE assemblies SET title = ?, held_on = ?, location = ? WHERE id = ?",
+      requireText(input.title, "o título da assembleia"),
+      heldOn,
+      optionalText(input.location, 200),
       assembly.id,
     );
     return c.json({ assembly: assemblyView(c, assembly.id) });
@@ -181,6 +212,8 @@ export function communityRoutes(app: App): void {
 
   app.post("/api/assemblies/:id/minutes/generate", (c: Ctx) => {
     const view = assemblyView(c, param(c, "id"));
+    if (view.status === "cancelled")
+      throw new HttpError(409, "Assembleia cancelada não gera ata.");
     const condo = getCondo(c, view.condoId);
     const lines = [
       `Ata da assembleia — ${view.title}`,
@@ -255,8 +288,11 @@ export function communityRoutes(app: App): void {
     if (!ticket) throw new HttpError(404, "Ocorrência não encontrada.");
     const input = await body<{ status?: unknown }>(c);
     const status = requireText(input.status, "o status", 20);
-    if (!["open", "in_progress", "resolved"].includes(status))
-      throw new HttpError(400, "O status é aberta, em andamento ou resolvida.");
+    if (!["open", "in_progress", "resolved", "cancelled"].includes(status))
+      throw new HttpError(
+        400,
+        "O status é aberta, em andamento, resolvida ou cancelada.",
+      );
     deps(c).db.run(
       "UPDATE tickets SET status = ?, resolved_at = ? WHERE id = ?",
       status,
