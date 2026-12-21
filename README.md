@@ -57,3 +57,13 @@ npm run screenshots
 ## Deploy
 
 Run the built process behind any reverse proxy with the environment variables above and a persistent volume for `HABORA_DB`. Point the Stripe and Mercado Pago webhooks to `/api/webhooks/stripe` and `/api/webhooks/mercadopago` on the public `APP_URL`.
+
+## Ecosystem
+
+Complete on its own. Declared integration is narrow on purpose: residents are
+not sales leads, so no conversation-hub (Ostiva) integration is planned.
+Charge events (`cobranca.criada`, `cobranca.paga`, `cobranca.vencida`) are the
+real cross-product flow and belong on the signed webhook bus (Nuncia).
+Today the product is connectable through its HTTP API and signed payment
+webhooks; the sibling connector is not implemented yet and no screen depends
+on it.
