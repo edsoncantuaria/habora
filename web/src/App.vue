@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, type Component } from "vue";
 import {
   Building2,
   CalendarCheck,
+  ChevronsLeft,
   Ellipsis,
   House,
   Landmark,
@@ -19,6 +20,7 @@ import Logo from "./components/Logo.vue";
 import Picker from "./components/Picker.vue";
 import AccountMenu from "./components/AccountMenu.vue";
 import LanguagePicker from "./components/LanguagePicker.vue";
+import Tooltip from "./components/Tooltip.vue";
 import { localeState, setLocale, t, type Locale } from "./i18n";
 import Accounts from "./panels/Accounts.vue";
 import Assemblies from "./panels/Assemblies.vue";
@@ -29,6 +31,7 @@ import Gate from "./panels/Gate.vue";
 import Plan from "./panels/Plan.vue";
 import Tickets from "./panels/Tickets.vue";
 import type { Condo, Me } from "./types";
+import { vTip } from "./tooltip";
 import { START_KEY, initials, isoToBr, toastState } from "./ui";
 
 const me = ref<Me | null>(null);
@@ -39,6 +42,20 @@ const tab = ref("home");
 const condos = ref<Condo[]>([]);
 const selectedCondoId = ref(localStorage.getItem("habora-condo") ?? "");
 const moreOpen = ref(false);
+
+const SIDE_KEY = "habora-side-collapsed";
+const collapsed = ref(localStorage.getItem(SIDE_KEY) === "1");
+const settling = ref(false);
+let settleTimer = 0;
+function toggleSide() {
+  collapsed.value = !collapsed.value;
+  localStorage.setItem(SIDE_KEY, collapsed.value ? "1" : "0");
+  settling.value = true;
+  window.clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(() => (settling.value = false), 520);
+}
+/** Tooltip só com o painel recolhido: expandido, o rótulo já está visível. */
+const tipIf = (text: string) => (collapsed.value ? text : "");
 
 interface Dash {
   overdueCount: number;
@@ -84,14 +101,6 @@ const tabLabel = (key: string) =>
       plan: "tabPlan",
     }[key] ?? key,
   );
-const counter = (key: string) =>
-  key === "fees"
-    ? dash.value?.overdueCount
-    : key === "tickets"
-      ? dash.value?.ticketsOpen
-      : key === "gate"
-        ? (dash.value?.packagesWaiting ?? 0) + (dash.value?.visitorsInside ?? 0)
-        : 0;
 const needsCondo = computed(() =>
   ["fees", "assemblies", "tickets", "gate", "accounts"].includes(tab.value),
 );
@@ -139,7 +148,10 @@ function scheduleDash() {
     if (view.value === "app") void loadDash();
   }, 250);
 }
-onBeforeUnmount(() => window.removeEventListener(CHANGED_EVENT, scheduleDash));
+onBeforeUnmount(() => {
+  window.removeEventListener(CHANGED_EVENT, scheduleDash);
+  window.clearTimeout(settleTimer);
+});
 onMounted(async () => {
   window.addEventListener(CHANGED_EVENT, scheduleDash);
   const params = new URLSearchParams(location.search);
@@ -176,7 +188,11 @@ onMounted(async () => {
     @done="enterApp"
     @switch="(m) => (authMode = m)"
   />
-  <div v-else-if="me" class="shell">
+  <div
+    v-else-if="me"
+    class="shell"
+    :class="{ 'side-collapsed': collapsed, settling }"
+  >
     <aside class="rail" :aria-label="t('selectCondo')">
       <Logo :size="30" tone="rail" />
       <div class="rail-list">
@@ -188,7 +204,7 @@ onMounted(async () => {
           :class="{ active: condo.id === selectedCondoId }"
           :aria-label="condo.name"
           :aria-pressed="condo.id === selectedCondoId"
-          :title="condo.name"
+          v-tip="condo.name"
           @click="selectCondo(condo.id)"
         >
           <img v-if="condo.photo" :src="condo.photo" alt="" />
@@ -198,7 +214,7 @@ onMounted(async () => {
           type="button"
           class="rail-add"
           :aria-label="t('goCondos')"
-          :title="t('goCondos')"
+          v-tip="t('goCondos')"
           @click="go('condos')"
         >
           <Plus :size="18" aria-hidden="true" />
@@ -206,97 +222,129 @@ onMounted(async () => {
       </div>
     </aside>
     <aside class="panel-side">
-      <div class="side-brand">
-        <span class="brand">Habora</span>
-        <span class="company-name">{{ me.company.name }}</span>
-      </div>
-      <div v-if="selectedCondo" class="condo-card">
-        <span class="condo-card-photo">
-          <img v-if="selectedCondo.photo" :src="selectedCondo.photo" alt="" />
-          <span v-else>{{ initials(selectedCondo.name) }}</span>
-        </span>
-        <span>
-          <strong>{{ selectedCondo.name }}</strong>
-          <small>{{ selectedCondo.address || t("units") }}</small>
-        </span>
-      </div>
-      <button
-        v-if="tab !== 'fees'"
-        type="button"
-        class="btn side-cta"
-        :class="tab === 'home' ? 'primary' : 'ghost'"
-        @click="go('fees')"
-      >
-        {{ t("seeFees") }}
-      </button>
-      <nav class="side-nav" aria-label="Habora">
-        <div v-for="group in GROUPS" :key="group.label" class="nav-group">
-          <p class="nav-group-label">{{ t(group.label) }}</p>
-          <button
-            v-for="key in group.keys"
-            :key="key"
-            type="button"
-            class="nav-item"
-            :class="{ active: tab === key }"
-            :aria-current="tab === key ? 'page' : undefined"
-            @click="go(key)"
-          >
-            <component :is="ICONS[key]" :size="16" aria-hidden="true" />
-            <span class="nav-item-label">{{ tabLabel(key) }}</span>
-            <span v-if="counter(key)" class="nav-count">
-              {{ counter(key) }}
-            </span>
-          </button>
+      <div class="side-head">
+        <div class="side-brand">
+          <span class="brand">Habora</span>
+          <span class="company-name">{{ me.company.name }}</span>
         </div>
-      </nav>
-      <div v-if="dash" class="side-widget">
-        <p class="nav-group-label">{{ t("sidebarToday") }}</p>
         <button
-          v-if="dash.ticketsOpen"
           type="button"
-          class="widget-row"
-          @click="go('tickets')"
+          class="icon-btn side-toggle"
+          :aria-label="t('sidePanelToggle')"
+          :aria-expanded="!collapsed"
+          aria-controls="side-body"
+          v-tip="t('sidePanelToggle')"
+          @click="toggleSide"
         >
-          <span class="dot" />
-          <span>{{ t("dashTickets") }}</span>
-          <strong>{{ dash.ticketsOpen }}</strong>
+          <ChevronsLeft :size="16" aria-hidden="true" />
         </button>
+      </div>
+      <div id="side-body" class="side-scroll">
+        <div
+          v-if="selectedCondo"
+          class="condo-card"
+          v-tip="tipIf(selectedCondo.name)"
+        >
+          <span class="condo-card-photo">
+            <img v-if="selectedCondo.photo" :src="selectedCondo.photo" alt="" />
+            <span v-else>{{ initials(selectedCondo.name) }}</span>
+          </span>
+          <span>
+            <strong>{{ selectedCondo.name }}</strong>
+            <small>{{ selectedCondo.address || t("units") }}</small>
+          </span>
+        </div>
         <button
-          v-if="dash.overdueCount"
+          v-if="tab !== 'fees' && !collapsed"
           type="button"
-          class="widget-row"
+          class="btn side-cta"
+          :class="tab === 'home' ? 'primary' : 'ghost'"
           @click="go('fees')"
         >
-          <span class="dot error" />
-          <span>{{ t("dashOverdue") }}</span>
-          <strong>{{ dash.overdueCount }}</strong>
+          {{ t("seeFees") }}
         </button>
-        <button
-          v-if="dash.nextAssembly"
-          type="button"
-          class="widget-row widget-assembly"
-          @click="go('assemblies')"
-        >
-          <CalendarCheck :size="15" aria-hidden="true" />
-          <span>
-            {{ dash.nextAssembly.title }}
-            <small>
-              {{ dash.nextAssembly.condoName }} ·
-              {{ isoToBr(dash.nextAssembly.heldOn) }}
-            </small>
-          </span>
-        </button>
-        <p
-          v-if="!dash.ticketsOpen && !dash.overdueCount && !dash.nextAssembly"
-          class="hint widget-empty"
-        >
-          {{ t("todayEmpty") }}
-        </p>
+        <nav class="side-nav" aria-label="Habora">
+          <div
+            v-for="(group, gi) in GROUPS"
+            :key="group.label"
+            class="nav-group"
+          >
+            <p class="nav-group-label">
+              <span>{{ t(group.label) }}</span>
+            </p>
+            <button
+              v-for="(key, ki) in group.keys"
+              :key="key"
+              type="button"
+              class="nav-item"
+              :class="{ active: tab === key }"
+              :style="{ '--i': gi * 4 + ki }"
+              :aria-current="tab === key ? 'page' : undefined"
+              :aria-label="tabLabel(key)"
+              v-tip="tipIf(tabLabel(key))"
+              @click="go(key)"
+            >
+              <component :is="ICONS[key]" :size="16" aria-hidden="true" />
+              <span class="nav-item-label">{{ tabLabel(key) }}</span>
+            </button>
+          </div>
+        </nav>
+        <div v-if="dash" class="side-widget">
+          <p class="nav-group-label">
+            <span>{{ t("sidebarToday") }}</span>
+          </p>
+          <button
+            v-if="dash.ticketsOpen"
+            type="button"
+            class="widget-row"
+            :aria-label="t('dashTickets')"
+            v-tip="tipIf(t('dashTickets'))"
+            @click="go('tickets')"
+          >
+            <span class="dot" />
+            <span class="widget-label">{{ t("dashTickets") }}</span>
+          </button>
+          <button
+            v-if="dash.overdueCount"
+            type="button"
+            class="widget-row"
+            :aria-label="t('dashOverdue')"
+            v-tip="tipIf(t('dashOverdue'))"
+            @click="go('fees')"
+          >
+            <span class="dot error" />
+            <span class="widget-label">{{ t("dashOverdue") }}</span>
+          </button>
+          <button
+            v-if="dash.nextAssembly"
+            type="button"
+            class="widget-row widget-assembly"
+            :aria-label="`${dash.nextAssembly.title} · ${isoToBr(dash.nextAssembly.heldOn)}`"
+            v-tip="tipIf(dash.nextAssembly.title)"
+            @click="go('assemblies')"
+          >
+            <CalendarCheck :size="15" aria-hidden="true" />
+            <span class="widget-label">
+              {{ dash.nextAssembly.title }}
+              <small>
+                {{ dash.nextAssembly.condoName }} ·
+                {{ isoToBr(dash.nextAssembly.heldOn) }}
+              </small>
+            </span>
+          </button>
+          <p
+            v-if="!dash.ticketsOpen && !dash.overdueCount && !dash.nextAssembly"
+            class="hint widget-empty"
+          >
+            {{ t("todayEmpty") }}
+          </p>
+        </div>
       </div>
       <div class="side-foot">
         <LanguagePicker
           :value="localeState.locale"
           :label="t('language')"
+          up
           @change="(v: string) => setLocale(v as Locale)"
         />
         <AccountMenu :user="me.user" up @plan="go('plan')" @logout="logout" />
@@ -404,4 +452,5 @@ onMounted(async () => {
       {{ toastState.actionLabel }}
     </button>
   </div>
+  <Tooltip />
 </template>

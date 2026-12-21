@@ -217,6 +217,8 @@ export const es: Record<string, string> = {
   navCommunity: "Comunidad",
   navFinance: "Finanzas",
   sidebarToday: "Excepciones de hoy",
+  sidePanelToggle: "Contraer o expandir el panel",
+  photoFormat: "Formatos admitidos: PNG, JPEG o WebP.",
   of: "de",
   heroEyebrow: "Condominios · cuotas · cobro · asambleas",
   heroPre: "El cierre del mes del condominio empieza por la",

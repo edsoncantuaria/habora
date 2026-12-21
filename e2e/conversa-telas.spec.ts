@@ -130,18 +130,20 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await receipt.getByRole("button", { name: "Fechar" }).first().click();
   await page.getByRole("button", { name: "Fechar" }).last().click();
 
-  // Ocorrência com foto: criar, aparece no contador, cancelar com confirmação.
+  // Ocorrência com foto: criar, aparece na exceção da sidebar, cancelar com confirmação.
   await page.getByRole("button", { name: "Ocorrências" }).first().click();
   await page.getByRole("button", { name: "Nova ocorrência" }).click();
   await page.getByLabel("Título da ocorrência").fill("Portão travado");
   await page.locator('[role="dialog"] input[type="file"]').setInputFiles(photo);
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Portão travado")).toBeVisible();
+  // Exceção acionável na sidebar, sem número: o ponto e o rótulo levam à tela.
   await expect(
-    page.getByRole("complementary").getByRole("button", {
-      name: /Ocorrências\s*1/,
+    page.locator(".side-widget").getByRole("button", {
+      name: "Ocorrências abertas",
     }),
   ).toBeVisible();
+  await expect(page.locator(".panel-side .nav-count")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancelar ocorrência" }).click();
   await expect(page.getByText("Cancelar esta ocorrência?")).toBeVisible();
   await page
@@ -150,8 +152,8 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
     .click();
   await expect(page.getByText("Cancelada", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("complementary").getByRole("button", {
-      name: /Ocorrências\s*1/,
+    page.locator(".side-widget").getByRole("button", {
+      name: "Ocorrências abertas",
     }),
   ).toHaveCount(0);
 

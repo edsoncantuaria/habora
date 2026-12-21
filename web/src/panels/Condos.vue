@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { computed, onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
@@ -6,6 +7,7 @@ import PhotoField from "../components/PhotoField.vue";
 import { t } from "../i18n";
 import { START_KEY } from "../ui";
 import type { Condo, Unit } from "../types";
+import { vTip } from "../tooltip";
 import Residents from "./Residents.vue";
 import {
   bpToPct,
@@ -176,6 +178,8 @@ async function doDeleteUnit() {
     fail(err);
   }
 }
+const { busy: saveCondoBusy, run: saveCondoRun } = guarded(saveCondo);
+const { busy: saveUnitBusy, run: saveUnitRun } = guarded(saveUnit);
 </script>
 <template>
   <div>
@@ -260,7 +264,7 @@ async function doDeleteUnit() {
               <button
                 type="button"
                 class="exception-chip"
-                :title="t('fractionSumOff')"
+                v-tip:top="t('fractionSumOff')"
                 @click="detailTab = 'units'"
               >
                 <span class="dot error" />{{ t("fractionSum") }} ·
@@ -377,7 +381,7 @@ async function doDeleteUnit() {
       :title="editingCondo ? t('editCondo') : t('newCondo')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="saveCondo">
+      <form class="form" @submit.prevent="saveCondoRun">
         <label
           >{{ t("photo") }}<PhotoField v-model="form.photo" :name="form.name"
         /></label>
@@ -406,7 +410,9 @@ async function doDeleteUnit() {
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button type="submit" class="btn primary" :disabled="saveCondoBusy">
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>
@@ -416,7 +422,7 @@ async function doDeleteUnit() {
       :title="editingUnit ? t('editUnit') : t('newUnit')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="saveUnit">
+      <form class="form" @submit.prevent="saveUnitRun">
         <div class="form-row">
           <label
             >{{ t("unitLabel") }}<input v-model="form.label" required
@@ -431,7 +437,9 @@ async function doDeleteUnit() {
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button type="submit" class="btn primary" :disabled="saveUnitBusy">
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>

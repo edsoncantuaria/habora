@@ -87,3 +87,35 @@ Novos: `web/src/shell.css`, `landing.css`, `auth.css`, `landing/{Acts,Counter,He
 Alterados: `App.vue`, `Auth.vue`, `Landing.vue`, `Logo.vue`, `styles.css`, `main.ts`, `api.ts`, `ui.ts`, painéis
 (Assemblies, Tickets, Fees, Condos), i18n pt/en/es, `src/routes-{community,fees,accounts}.ts`, READMEs, CHANGELOG, `projeto.json`, `package.json` (Inter → Sora + Manrope).
 Sem push, sem deploy, sem dependência além das duas fontes.
+
+
+## Auditoria de design 21/12/2026
+
+Ajustes pontuais; identidade (trilho azul-noite 68px + painel 224px, cobalto, pill, landing de atos) intacta.
+
+**Achados e remoções**
+
+- Contadores na navegação (Cobranças, Ocorrências, Portaria) e números no widget "Exceções de hoje": removidos (`.nav-count`, `counter()`). O widget mantém ponto de exceção + rótulo clicável, sem número; os números seguem no Dashboard e nas telas do domínio. Sem badge substituto nos itens.
+- `title=` HTML em botões (condomínio no trilho, ir para condomínios, seletor de idioma e opções, chip de fração em Condos): trocado pelo tooltip próprio `v-tip`. `Tickets`/`Assemblies`/demais `:title` restantes são prop de `Modal` (fora do escopo). Nenhum `title` de atributo HTML sobra em `web/src`.
+
+**Painel recolhível (o domínio ganha)**
+
+- Toggle no cabeçalho do painel (`ChevronsLeft`, lucide já usado), `aria-expanded`, `aria-controls`, `aria-label` i18n (`sidePanelToggle`, 3 idiomas), foco visível. Estado em `localStorage` (`habora-side-collapsed`), restaurado ao recarregar.
+- Recolhido (64px): marca some, condomínio vira só a foto, CTA "Ver taxas do mês" some (justificativa: o item Cobranças fica um clique abaixo e o CTA é redundante com ele; ícone solto sem texto seria um segundo caminho ambíguo), grupos viram filetes, itens viram ícone com tooltip próprio + `aria-label`, widget vira pontos clicáveis com tooltip, idioma vira bandeira e conta vira ícone `…`. Menus de idioma e conta abrem para fora do painel (a rolagem ficou só no miolo `.side-scroll`; o rodapé fica fixo).
+- Expandido volta ao layout anterior. Celular (≤720px) intocado (`.panel-side` continua oculto, barra inferior e folha iguais).
+- Ganho: coluna de conteúdo +160px (1440: 1148 → 1308; 1024: 732 → 892); `.page` passa de 1180 para 1340px de teto só no estado recolhido. e2e mede +100px em 1440 e +120px em 1024 e confirma ausência de rolagem horizontal.
+
+**Inventário de controles (todos próprios)**
+
+Presentes: input texto/e-mail/senha, textarea, `.btn` (primary/ghost/link/small), `.icon-btn`, Picker (combobox), LanguagePicker, RowMenu, AccountMenu, Modal, toast (com ação), abas do detalhe (`.tab`), chips de exceção, votos, PhotoField (input file escondido atrás de botão), tooltip (novo).
+Ausentes no produto, não inventados: checkbox, radio, switch, `<select>` nativo, date/time nativos (datas e competência são campo de texto com máscara), calendário.
+Estados completos adicionados em `controls.css`: hover/foco/active/desabilitado nos botões e ícones, campos (hover, foco, disabled, readonly, `aria-invalid` + `:user-invalid`, `.field-error`), Picker (hover, aberto, inválido), foco interno em menus/listas, toast. Trava de envio duplo (`guarded()` em `guard.ts`) nos 11 formulários de modal; ChargeModal e Auth já tinham `busy`. `PhotoField`: formato inválido agora é erro inline (`aria-invalid` + `.field-error`, chave `photoFormat` nos 3 idiomas) e não só toast.
+Decoração nativa: `appearance: none`, cancelar do search e reveal/clear do Edge escondidos, autofill sem pintura do navegador, placeholder da casa, rolagem fina no painel, listas e tabelas.
+Pendência conhecida: `required` nativo ainda dispara o balão de validação do navegador nos modais; trocar exige `novalidate` + validação própria por formulário (fora do escopo cirúrgico). Modal ainda sem armadilha de foco/Esc (pré-existente).
+
+**Animação nova (uma): recolher/expandir do painel**
+
+- Rótulos desvanecem e deslizam (`opacity` + `translateX(-6px)`, 160–240ms, easing `cubic-bezier(.2,.7,.2,1)`), ícones assentam em sequência curta (`icon-settle`, 320ms, 18ms de atraso entre itens, só ao alternar), chevron gira 180° (240ms). Rótulos reaparecem com escalonamento de 10ms por item; ao recolher, sem atraso, para não atrasar a resposta ao clique.
+- Exceção registrada ao só-transform/opacity: a largura da coluna do grid (`grid-template-columns`, 240ms) e `max-width` dos rótulos transicionam, porque é o próprio layout mudando.
+- `prefers-reduced-motion`: a regra global já zera `transition`/`animation`, a troca é instantânea.
+- Referência de padrão (extraído, sem copiar código nem interface): sidebar colapsável com rótulo que some e tooltip no ícone, como catalogado em transitions.dev e detail.design. Não repete atos empilhados, contadores nem palavra rotativa do Habora, nem o indicador deslizante do Velmia ou o carimbo de status do Vekaro.

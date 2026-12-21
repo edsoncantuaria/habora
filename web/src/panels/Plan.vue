@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { onMounted, ref } from "vue";
 import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
@@ -62,6 +63,7 @@ async function saveCompany() {
     fail(err);
   }
 }
+const { busy: saveCompanyBusy, run: saveCompanyRun } = guarded(saveCompany);
 </script>
 <template>
   <div class="stack">
@@ -125,7 +127,7 @@ async function saveCompany() {
       <form
         class="form"
         style="margin-top: 14px; max-width: 560px"
-        @submit.prevent="saveCompany"
+        @submit.prevent="saveCompanyRun"
       >
         <label>
           {{ t("logo") }}
@@ -142,7 +144,7 @@ async function saveCompany() {
         </div>
         <label>{{ t("address") }}<input v-model="companyForm.address" /></label>
         <div class="form-actions">
-          <button type="submit" class="btn primary">
+          <button type="submit" class="btn primary" :disabled="saveCompanyBusy">
             {{ t("saveCompany") }}
           </button>
         </div>

@@ -10,6 +10,7 @@ const props = defineProps<{
   modelValue: string;
   options: PickerOption[];
   label?: string;
+  invalid?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [string] }>();
 const open = ref(false);
@@ -35,6 +36,7 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
       class="picker-button"
       :aria-label="label"
       :aria-expanded="open"
+      :aria-invalid="invalid ? 'true' : undefined"
       @click="open = !open"
     >
       <span>{{ current }}</span>

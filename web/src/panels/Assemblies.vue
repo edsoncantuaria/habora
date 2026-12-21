@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
@@ -163,6 +164,7 @@ function statusChip(status: string): { label: string; cls: string } {
   if (status === "cancelled") return { label: t("cancelled"), cls: "muted" };
   return { label: t("scheduled"), cls: "warn" };
 }
+const { busy: createBusy, run: createRun } = guarded(create);
 </script>
 <template>
   <div>
@@ -336,7 +338,7 @@ function statusChip(status: string): { label: string; cls: string } {
       :title="editing ? t('rescheduleAssembly') : t('newAssembly')"
       @close="modal = false"
     >
-      <form class="form" @submit.prevent="create">
+      <form class="form" @submit.prevent="createRun">
         <label
           >{{ t("assemblyTitle") }}<input v-model="form.title" required
         /></label>
@@ -354,7 +356,9 @@ function statusChip(status: string): { label: string; cls: string } {
           <button type="button" class="btn ghost" @click="modal = false">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button type="submit" class="btn primary" :disabled="createBusy">
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>

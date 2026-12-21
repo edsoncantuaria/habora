@@ -168,10 +168,6 @@ label textarea {
   min-height: 28px;
   font-size: 12px;
 }
-.btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
 .icon-btn {
   border: none;
   background: none;

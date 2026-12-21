@@ -250,6 +250,17 @@ try {
   await page.waitForTimeout(600);
 
   await shot(page, "inicio", 1440);
+  const sideToggle = page.getByRole("button", {
+    name: "Recolher ou expandir o painel",
+  });
+  await sideToggle.click();
+  await page.getByRole("button", { name: "Cobranças" }).first().hover();
+  await page.waitForTimeout(700);
+  await shot(page, "painel-recolhido", 1440);
+  await shot(page, "painel-recolhido", 1024);
+  await sideToggle.click();
+  await page.mouse.move(700, 400);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Condomínios" }).first().click();
   await page.waitForTimeout(400);
   await shot(page, "condominios", 1440);

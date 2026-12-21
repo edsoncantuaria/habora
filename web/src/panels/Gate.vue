@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
@@ -106,6 +107,10 @@ const unitOptions = () =>
     value: u.id,
     label: `${u.block ? u.block + " · " : ""}${u.label}`,
   }));
+const { busy: createVisitorBusy, run: createVisitorRun } =
+  guarded(createVisitor);
+const { busy: createPackageBusy, run: createPackageRun } =
+  guarded(createPackage);
 </script>
 <template>
   <div>
@@ -272,7 +277,7 @@ const unitOptions = () =>
       :title="t('newVisitor')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="createVisitor">
+      <form class="form" @submit.prevent="createVisitorRun">
         <label
           >{{ t("visitorName") }}<input v-model="visitorForm.name" required
         /></label>
@@ -294,7 +299,13 @@ const unitOptions = () =>
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button
+            type="submit"
+            class="btn primary"
+            :disabled="createVisitorBusy"
+          >
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>
@@ -304,7 +315,7 @@ const unitOptions = () =>
       :title="t('newPackage')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="createPackage">
+      <form class="form" @submit.prevent="createPackageRun">
         <label
           >{{ t("packageDescription")
           }}<input v-model="packageForm.description" required
@@ -329,7 +340,13 @@ const unitOptions = () =>
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button
+            type="submit"
+            class="btn primary"
+            :disabled="createPackageBusy"
+          >
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>

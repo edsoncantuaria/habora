@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
@@ -91,6 +92,7 @@ async function remove(entry: Entry) {
     fail(err);
   }
 }
+const { busy: createBusy, run: createRun } = guarded(create);
 </script>
 <template>
   <div>
@@ -191,7 +193,7 @@ async function remove(entry: Entry) {
     </div>
 
     <Modal v-if="modal" :title="t('newEntry')" @close="modal = false">
-      <form class="form" @submit.prevent="create">
+      <form class="form" @submit.prevent="createRun">
         <div class="form-row">
           <label>
             {{ t("entryKind") }}
@@ -222,7 +224,9 @@ async function remove(entry: Entry) {
           <button type="button" class="btn ghost" @click="modal = false">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button type="submit" class="btn primary" :disabled="createBusy">
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>

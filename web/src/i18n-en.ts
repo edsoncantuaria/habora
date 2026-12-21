@@ -216,6 +216,8 @@ export const en: Record<string, string> = {
   navCommunity: "Community",
   navFinance: "Finance",
   sidebarToday: "Today exceptions",
+  sidePanelToggle: "Collapse or expand the panel",
+  photoFormat: "Accepted formats: PNG, JPEG or WebP.",
   of: "of",
   heroEyebrow: "Condos · fee split · billing · assemblies",
   heroPre: "The condo month-end starts with the",

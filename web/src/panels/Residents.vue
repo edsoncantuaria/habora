@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import Modal from "../components/Modal.vue";
@@ -76,6 +77,7 @@ async function remove(resident: Resident) {
     fail(err);
   }
 }
+const { busy: saveBusy, run: saveRun } = guarded(save);
 </script>
 <template>
   <div class="panel">
@@ -157,7 +159,7 @@ async function remove(resident: Resident) {
       :title="editing ? t('editResident') : t('newResident')"
       @close="modal = false"
     >
-      <form class="form" @submit.prevent="save">
+      <form class="form" @submit.prevent="saveRun">
         <label>
           {{ t("photo") }}
           <PhotoField v-model="form.photo" :name="form.name" round />
@@ -202,7 +204,9 @@ async function remove(resident: Resident) {
           <button type="button" class="btn ghost" @click="modal = false">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("save") }}</button>
+          <button type="submit" class="btn primary" :disabled="saveBusy">
+            {{ t("save") }}
+          </button>
         </div>
       </form>
     </Modal>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guarded } from "../guard";
 import { computed, onMounted, ref, watch } from "vue";
 import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
@@ -165,6 +166,9 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
   if (fee.overdue) return { label: t("overdue"), cls: "error" };
   return { label: t("open"), cls: "warn" };
 }
+const { busy: generateBusy, run: generateRun } = guarded(generate);
+const { busy: registerPaymentBusy, run: registerPaymentRun } =
+  guarded(registerPayment);
 </script>
 <template>
   <div>
@@ -346,7 +350,7 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
       :title="t('generateFees')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="generate">
+      <form class="form" @submit.prevent="generateRun">
         <label
           >{{ t("competence") }}<input v-model="competence" required
         /></label>
@@ -358,7 +362,9 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">{{ t("generate") }}</button>
+          <button type="submit" class="btn primary" :disabled="generateBusy">
+            {{ t("generate") }}
+          </button>
         </div>
       </form>
     </Modal>
@@ -393,7 +399,7 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
       :title="t('registerPayment')"
       @close="modal = ''"
     >
-      <form class="form" @submit.prevent="registerPayment">
+      <form class="form" @submit.prevent="registerPaymentRun">
         <label
           >{{ t("amountNow")
           }}<input v-model="payAmount" inputmode="decimal" required
@@ -415,7 +421,11 @@ function feeStatus(fee: Fee): { label: string; cls: string } {
           <button type="button" class="btn ghost" @click="modal = ''">
             {{ t("cancel") }}
           </button>
-          <button type="submit" class="btn primary">
+          <button
+            type="submit"
+            class="btn primary"
+            :disabled="registerPaymentBusy"
+          >
             {{ t("confirmPayment") }}
           </button>
         </div>

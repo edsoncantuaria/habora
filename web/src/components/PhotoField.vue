@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { t } from "../i18n";
-import { initials, toast } from "../ui";
+import { initials } from "../ui";
 
 const props = defineProps<{
   modelValue: string;
@@ -10,14 +10,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ "update:modelValue": [string] }>();
 const input = ref<HTMLInputElement | null>(null);
+const error = ref("");
+const photoErrorId = `photo-error-${Math.random().toString(36).slice(2, 8)}`;
 
 function onFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-    toast("PNG, JPEG ou WebP.", "error");
+    error.value = t("photoFormat");
     return;
   }
+  error.value = "";
   const reader = new FileReader();
   reader.onload = () => {
     const img = new Image();
@@ -43,7 +46,13 @@ function onFile(event: Event) {
       <span v-else>{{ initials(name || "M") }}</span>
     </div>
     <div class="photo-actions">
-      <button type="button" class="btn ghost" @click="input?.click()">
+      <button
+        type="button"
+        class="btn ghost"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="error ? photoErrorId : undefined"
+        @click="input?.click()"
+      >
         {{ t("choosePhoto") }}
       </button>
       <button
@@ -55,6 +64,9 @@ function onFile(event: Event) {
         {{ t("removePhoto") }}
       </button>
     </div>
+    <p v-if="error" :id="photoErrorId" class="field-error" role="alert">
+      {{ error }}
+    </p>
     <input
       ref="input"
       type="file"

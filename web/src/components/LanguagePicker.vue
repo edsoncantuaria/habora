@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Check, ChevronDown } from "lucide-vue-next";
+import { vTip } from "../tooltip";
 import flagBr from "../assets/flags/br.svg";
 import flagUs from "../assets/flags/us.svg";
 import flagEs from "../assets/flags/es.svg";
 
-const props = defineProps<{ value: string; label: string }>();
+const props = defineProps<{ value: string; label: string; up?: boolean }>();
 const emit = defineEmits<{ change: [value: string] }>();
 
 const options = [
@@ -46,7 +47,7 @@ function pick(value: string) {
       type="button"
       class="lang-btn"
       :aria-label="`${label}: ${current.name}`"
-      :title="current.name"
+      v-tip="current.name"
       aria-haspopup="listbox"
       :aria-expanded="open"
       @click="open = !open"
@@ -55,7 +56,13 @@ function pick(value: string) {
       <span>{{ current.code }}</span>
       <ChevronDown :size="13" aria-hidden="true" class="lang-chev" />
     </button>
-    <div v-if="open" class="lang-menu" role="listbox" :aria-label="label">
+    <div
+      v-if="open"
+      class="lang-menu"
+      :class="{ 'lang-menu-up': up }"
+      role="listbox"
+      :aria-label="label"
+    >
       <button
         v-for="o in options"
         :key="o.value"
@@ -63,7 +70,7 @@ function pick(value: string) {
         role="option"
         :aria-selected="o.value === value"
         :aria-label="o.name"
-        :title="o.name"
+        v-tip="o.name"
         class="lang-opt"
         :class="{ active: o.value === value }"
         @click="pick(o.value)"

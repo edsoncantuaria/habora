@@ -216,6 +216,8 @@ export const pt: Record<string, string> = {
   navCommunity: "Comunidade",
   navFinance: "Financeiro",
   sidebarToday: "Exceções de hoje",
+  sidePanelToggle: "Recolher ou expandir o painel",
+  photoFormat: "Formato aceito: PNG, JPEG ou WebP.",
   of: "de",
   heroEyebrow: "Condomínios · rateio · cobrança · assembleia",
   heroPre: "Fechamento do mês do condomínio começa pela",
