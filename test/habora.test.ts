@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apportion, dueBreakdown, dueDateFor } from "../src/domain.js";
 import { pixCode } from "../src/payments.js";
-import { signHmacHex, todaySP } from "../src/util.js";
+import { sha256, signHmacHex, todaySP } from "../src/util.js";
 import { makeApp, register, seedCondo } from "./helpers.js";
 
 describe("domínio", () => {
@@ -108,6 +108,35 @@ describe("conta e condomínios", () => {
       body: { email: "eu@exemplo.com", password: "nova-senha-2" },
     });
     expect(login.status).toBe(200);
+  });
+
+  it("link de troca fica só em hash, vence em 1h e limita tentativas", async () => {
+    const { app, db, sent } = makeApp();
+    const c = await register(app);
+    await c.call("/api/auth/forgot", {
+      method: "POST",
+      body: { email: "eu@exemplo.com" },
+    });
+    const raw = sent[0].text.match(/reset=([A-Za-z0-9_-]+)/)?.[1] ?? "";
+    expect(raw.length).toBeGreaterThan(20);
+    const row = db.get<{ tokenHash: string; expiresAt: string }>(
+      "SELECT token_hash AS tokenHash, expires_at AS expiresAt FROM auth_tokens",
+    );
+    expect(row?.tokenHash).toBe(sha256(raw));
+    expect(row?.tokenHash).not.toContain(raw);
+    const ttl = new Date(row?.expiresAt ?? 0).getTime() - Date.now();
+    expect(ttl).toBeGreaterThan(59 * 60 * 1000);
+    expect(ttl).toBeLessThanOrEqual(60 * 60 * 1000 + 1000);
+    for (let i = 0; i < 30; i += 1)
+      await c.call("/api/auth/reset", {
+        method: "POST",
+        body: { token: `rst_errado_${i}`, password: "nova-senha-2" },
+      });
+    const blocked = await c.call("/api/auth/reset", {
+      method: "POST",
+      body: { token: raw, password: "nova-senha-2" },
+    });
+    expect(blocked.status).toBe(429);
   });
 
   it("sem SMTP a recuperação falha visível", async () => {

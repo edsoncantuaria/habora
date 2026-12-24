@@ -227,6 +227,28 @@ export const en: Record<string, string> = {
   startPlaceholder: "E.g. Aurora Residence",
   startCta: "Start with the condo",
   startHint: "Sign-up opens with this name already filled in.",
+  facadeEyebrow: "The condo facade · fees, assemblies and gate",
+  facadeSub:
+    "Each window is a unit: the fee split by ideal fraction lights up when paid.",
+  facadeHint: "Tap a window to cycle the fee status in the demo.",
+  floor0: "Ground floor · Gate",
+  floor1: "1st floor · Fee split",
+  floor2: "2nd floor · Billing",
+  floor3: "Rooftop · Accounts",
+  heroTitle: "Condo month closing without loose spreadsheets.",
+  howTitle: "How Habora works",
+  how1Title: "Register and split",
+  how1Body:
+    "Condo with photo, units with ideal fractions and residents. Monthly budget entered and split by Habora cent by cent.",
+  how2Title: "Charge and track",
+  how2Body:
+    "Pix copy-and-paste, Stripe or Mercado Pago, 1 to 12 installments and partial payments. Late fees follow the configured fine and interest.",
+  how3Title: "Record the day to day",
+  how3Body:
+    "Assemblies with agenda, per-unit votes and generated minutes; tickets with photo and status; visitors and packages at the front desk.",
+  how4Title: "Monthly accounting",
+  how4Body:
+    "Dues received, expenses by category, monthly and accumulated balance, ready to show residents.",
   proofMap: "Unit map for the month",
   proofHint:
     "Select a unit to mark the payment; the balance and the bar follow.",

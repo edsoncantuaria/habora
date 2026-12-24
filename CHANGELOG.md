@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Visual antigo restaurado sob o nome Habora: landing bordô com fachada de janelas que acendem, elevador de andares e planos em linhas; sistema com barra superior bordô, faixa de abas, página em creme, Plus Jakarta Sans, raio de 5px e botão primário âmbar. Todas as melhorias de UX e funcionalidades seguem ativas.
+- Regra D: modal com cabeçalho e rodapé fixos, só o corpo rola e o fundo fica travado; menu "Mais" do celular com rolagem própria.
+- Regra E: auditoria dos links públicos; somente a troca de senha sai por link, com token aleatório em hash, validade de 1h, uso único e agora limite de tentativas. Recibo, CSV, Pix e checkouts continuam restritos à sessão ou nos provedores, sem portal público de morador.
+
 - Menus and selects open inside the visible area (no more clipping in tables or behind the mobile bar); Escape closes only the top layer; modals trap and restore focus.
 - Empty selects offer a direct "new unit" action on top of the current form and select the created item.
 - Tabs for dues/delinquency, visitors/packages, monthly report/entries and plan/company; unit history; search, status filters, CSV export and printable minutes and monthly report.

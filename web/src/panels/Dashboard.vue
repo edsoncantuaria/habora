@@ -15,12 +15,18 @@ interface Dash extends NoticeCounts {
   openFeesCount: number;
   monthReceivedCents: number;
   monthExpensesCents: number;
-  nextAssembly: { title: string; heldOn: string; condoName: string } | null;
+  nextAssembly: {
+    title: string;
+    heldOn: string;
+    condoId: string;
+    condoName: string;
+  } | null;
 }
 const emit = defineEmits<{
   go: [string];
   notice: [NoticeKind, string];
   newCondo: [];
+  assembly: [string];
 }>();
 const dash = ref<Dash | null>(null);
 const { loading, ready, error, reload } = useResource(
@@ -84,13 +90,19 @@ const exceptions = computed(() =>
             </dd>
           </dl>
           <p v-if="dash.nextAssembly" style="margin-top: 16px">
-            <strong
-              >{{ t("nextAssembly") }}: {{ dash.nextAssembly.title }}</strong
+            <button
+              type="button"
+              class="btn link next-assembly"
+              @click="emit('assembly', dash.nextAssembly.condoId)"
             >
-            <span class="hint">
-              · {{ dash.nextAssembly.condoName }} ·
-              {{ isoToBr(dash.nextAssembly.heldOn) }}
-            </span>
+              <strong
+                >{{ t("nextAssembly") }}: {{ dash.nextAssembly.title }}</strong
+              >
+              <span class="hint">
+                · {{ dash.nextAssembly.condoName }} ·
+                {{ isoToBr(dash.nextAssembly.heldOn) }}
+              </span>
+            </button>
           </p>
           <p v-else class="hint" style="margin-top: 16px">
             {{ t("emptyAssemblies") }}

@@ -33,6 +33,7 @@ import {
 
 const COOKIE = "habora_session";
 const authLimiter = new RateLimiter(20, 15 * 60 * 1000);
+const resetLimiter = new RateLimiter(30, 15 * 60 * 1000);
 
 function startSession(c: Ctx, userId: string, companyId: string): void {
   const raw = token("ses");
@@ -203,6 +204,10 @@ export function createApp(deps: AppDeps): App {
     const input = await body<Record<string, unknown>>(c);
     const raw = requireText(input.token, "o link de troca", 200);
     const password = requireText(input.password, "a nova senha", 200);
+    const ip =
+      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    if (!resetLimiter.check(`reset:${ip}`))
+      throw new HttpError(429, "Tentativas demais; espere um pouco.");
     if (password.length < 8)
       throw new HttpError(400, "A senha tem pelo menos 8 caracteres.");
     const row = deps.db.get<{ id: string; userId: string; expiresAt: string }>(

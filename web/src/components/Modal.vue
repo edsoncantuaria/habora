@@ -77,7 +77,9 @@ onBeforeUnmount(() => {
             <X :size="15" aria-hidden="true" />
           </button>
         </div>
-        <slot />
+        <div class="modal-body">
+          <slot />
+        </div>
       </div>
     </div>
   </Teleport>

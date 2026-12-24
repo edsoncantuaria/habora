@@ -10,7 +10,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
     page.getByRole("heading", { name: /fechamento do mês/i }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Começar pelo condomínio" })
+    .getByRole("button", { name: "Abrir administradora" })
     .first()
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Edson Exemplo");
@@ -143,9 +143,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
     page.getByRole("heading", { name: "Hoje no condomínio" }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("complementary")
-      .getByRole("button", { name: "Ver taxas do mês" }),
+    page.getByRole("button", { name: "Ver taxas do mês" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Plano" }).first().click();
   await expect(page.getByText("Profissional").first()).toBeVisible();
@@ -174,7 +172,7 @@ test("destrutivas pedem confirmação: excluir unidade e cancelar taxa", async (
   const email2 = `e2e-destr-${Date.now()}@exemplo.com`;
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Começar pelo condomínio" })
+    .getByRole("button", { name: "Abrir administradora" })
     .first()
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Edson Exemplo");

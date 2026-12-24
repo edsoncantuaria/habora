@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function enter(page: Page, email: string) {
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Começar pelo condomínio" })
+    .getByRole("button", { name: "Abrir administradora" })
     .first()
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Edson Exemplo");
@@ -18,7 +18,7 @@ async function enter(page: Page, email: string) {
   ).toBeVisible();
 }
 const nav = (page: Page, name: string) =>
-  page.locator(".panel-side").getByRole("button", { name, exact: true });
+  page.locator(".tabs").getByRole("button", { name, exact: true });
 
 test("lista vazia: cadastra a unidade por cima e já a seleciona", async ({
   page,
@@ -103,7 +103,10 @@ test("celular: menu abre dentro da tela e acima da barra inferior", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await enter(page, `menu-${Date.now()}@exemplo.com`);
-  await page.getByRole("button", { name: "Cadastrar condomínio" }).click();
+  await page
+    .getByRole("button", { name: "Cadastrar condomínio" })
+    .last()
+    .click();
   await page.getByLabel("Nome do condomínio").fill("Torre Menu");
   await page.getByRole("button", { name: "Salvar" }).click();
   await page

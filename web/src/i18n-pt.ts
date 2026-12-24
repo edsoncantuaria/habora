@@ -227,6 +227,29 @@ export const pt: Record<string, string> = {
   startPlaceholder: "Ex.: Residencial Aurora",
   startCta: "Começar pelo condomínio",
   startHint: "O cadastro abre com este nome já preenchido.",
+  facadeEyebrow: "A fachada do condomínio · taxa, assembleia e portaria",
+  facadeSub:
+    "Cada janela é uma unidade: a taxa rateada pela fração ideal acende quando paga.",
+  facadeHint:
+    "Toque numa janela para alternar o estado da taxa na demonstração.",
+  floor0: "Térreo · Portaria",
+  floor1: "1º andar · Rateio",
+  floor2: "2º andar · Cobrança",
+  floor3: "Cobertura · Contas",
+  heroTitle: "Fechamento do mês do condomínio sem planilha solta.",
+  howTitle: "Como funciona a Habora",
+  how1Title: "Cadastrar e ratear",
+  how1Body:
+    "Condomínio com foto, unidades com fração ideal e moradores. Orçamento do mês informado e rateio da Habora centavo a centavo.",
+  how2Title: "Cobrar e acompanhar",
+  how2Body:
+    "Pix copia-e-cola, Stripe ou Mercado Pago, de 1 a 12 vezes e pagamento parcial. Atraso entra com multa e juros configuráveis.",
+  how3Title: "Registrar o dia a dia",
+  how3Body:
+    "Assembleia com pauta, voto por unidade e ata gerada; ocorrência com foto e status; visitante e encomenda na portaria.",
+  how4Title: "Prestar contas",
+  how4Body:
+    "Receitas das taxas, despesas por categoria e saldo do mês e acumulado, prontos para mostrar aos condôminos.",
   proofMap: "Mapa de unidades do mês",
   proofHint:
     "Selecione uma unidade para marcar o pagamento; saldo e barra acompanham.",

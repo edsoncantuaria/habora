@@ -228,6 +228,29 @@ export const es: Record<string, string> = {
   startPlaceholder: "Ej.: Residencial Aurora",
   startCta: "Empezar por el condominio",
   startHint: "El registro se abre con este nombre ya completado.",
+  facadeEyebrow: "La fachada del condominio · cuota, asamblea y portería",
+  facadeSub:
+    "Cada ventana es una unidad: la cuota prorrateada por fracción ideal se enciende al pagar.",
+  facadeHint:
+    "Toque una ventana para alternar el estado de la cuota en la demostración.",
+  floor0: "Planta baja · Portería",
+  floor1: "1.er piso · Prorrateo",
+  floor2: "2.º piso · Cobro",
+  floor3: "Azotea · Cuentas",
+  heroTitle: "Cierre del mes del condominio sin planillas sueltas.",
+  howTitle: "Cómo funciona Habora",
+  how1Title: "Registrar y repartir",
+  how1Body:
+    "Condominio con foto, unidades con fracción ideal y residentes. Presupuesto del mes informado y reparto de Habora centavo a centavo.",
+  how2Title: "Cobrar y seguir",
+  how2Body:
+    "Pix copia y pega, Stripe o Mercado Pago, de 1 a 12 cuotas y pago parcial. El atraso entra con la multa y los intereses configurables.",
+  how3Title: "Registrar el día a día",
+  how3Body:
+    "Asamblea con orden del día, voto por unidad y acta generada; incidencia con foto y estado; visitante y paquete en portería.",
+  how4Title: "Rendición de cuentas",
+  how4Body:
+    "Ingresos de cuotas, gastos por categoría y saldo del mes y acumulado, listos para mostrar a los residentes.",
   proofMap: "Mapa de unidades del mes",
   proofHint:
     "Seleccione una unidad para marcar el pago; el saldo y la barra acompañan.",
