@@ -7,7 +7,7 @@ button {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #9b7f84;
+  color: #66758a;
   opacity: 1;
 }
 input[type="search"]::-webkit-search-cancel-button,
@@ -23,8 +23,8 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill {
-  -webkit-text-fill-color: var(--text);
-  caret-color: var(--text);
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
   box-shadow: 0 0 0 1000px var(--surface) inset;
   transition: background-color 9999s ease 0s;
 }
@@ -38,11 +38,11 @@ textarea {
 }
 input:hover:not(:disabled):not([readonly]),
 textarea:hover:not(:disabled):not([readonly]) {
-  border-color: #c9b4a4;
+  border-color: #b4c0d1;
 }
 input:focus,
 textarea:focus {
-  border-color: var(--accent);
+  border-color: var(--cobalt);
 }
 input:disabled,
 textarea:disabled {
@@ -100,12 +100,12 @@ textarea:user-invalid:focus {
   border-color: var(--line);
 }
 .btn.primary:disabled:hover {
-  background: var(--amber);
-  border-color: var(--amber);
+  background: var(--cobalt);
+  border-color: var(--cobalt);
 }
 .btn.link:disabled:hover {
   background: none;
-  color: var(--text);
+  color: var(--ink);
 }
 .icon-btn:disabled:hover,
 .tab:disabled:hover {
@@ -116,8 +116,8 @@ textarea:user-invalid:focus {
   transform: translateY(1px);
 }
 .btn.primary:active:not(:disabled) {
-  background: #e09c39;
-  border-color: #e09c39;
+  background: #233a99;
+  border-color: #233a99;
 }
 .btn.link:active:not(:disabled) {
   transform: none;
@@ -141,11 +141,11 @@ textarea:user-invalid:focus {
 }
 .picker-button:hover:not(:disabled),
 .vote-btn:hover:not(:disabled) {
-  border-color: #c9b4a4;
+  border-color: #b4c0d1;
   background: var(--field);
 }
 .picker-button[aria-expanded="true"] {
-  border-color: var(--accent);
+  border-color: var(--cobalt);
 }
 .picker-button[aria-invalid="true"] {
   border-color: var(--error);
@@ -154,7 +154,7 @@ textarea:user-invalid:focus {
   background: var(--field);
 }
 .exception-chip:hover {
-  border-color: #c9b4a4;
+  border-color: #b4c0d1;
   background: var(--field);
 }
 
@@ -164,7 +164,7 @@ textarea:user-invalid:focus {
 .lang-opt:focus-visible,
 .list-item:focus-visible,
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--cobalt);
   outline-offset: -2px;
 }
 .menu-pop button.danger:hover {
@@ -178,47 +178,54 @@ textarea:user-invalid:focus {
 .toast-action:hover {
   text-decoration-thickness: 2px;
 }
+.rail-condo:focus-visible,
+.rail-add:focus-visible {
+  outline-offset: 3px;
+}
 
 /* Rolagens discretas (Firefox + WebKit) */
 .picker-menu,
 .modal-body,
 .table-wrap {
   scrollbar-width: thin;
-  scrollbar-color: #d6c1b2 transparent;
+  scrollbar-color: #bccadc transparent;
 }
+.side-scroll::-webkit-scrollbar,
 .modal-body::-webkit-scrollbar,
 .picker-menu::-webkit-scrollbar,
 .table-wrap::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+.side-scroll::-webkit-scrollbar-thumb,
 .modal-body::-webkit-scrollbar-thumb,
 .picker-menu::-webkit-scrollbar-thumb,
 .table-wrap::-webkit-scrollbar-thumb {
-  background: #d6c1b2;
+  background: #bccadc;
   border-radius: 999px;
 }
+.side-scroll::-webkit-scrollbar-track,
 .modal-body::-webkit-scrollbar-track,
 .picker-menu::-webkit-scrollbar-track,
 .table-wrap::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* Tooltip próprio: hover e foco por teclado */
+/* Tooltip próprio (azul-noite, pill): hover e foco por teclado */
 .tip {
   position: fixed;
   z-index: 300;
   pointer-events: none;
   max-width: 280px;
-  padding: 5px 10px;
-  border-radius: var(--radius);
-  background: var(--text);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ink);
   color: #fff;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 560;
   line-height: 1.4;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(43, 18, 24, 0.18);
+  box-shadow: 0 0 0 1px var(--ink-3);
 }
 .tip-right {
   transform: translateY(-50%);

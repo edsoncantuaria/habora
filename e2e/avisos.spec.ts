@@ -50,9 +50,7 @@ test("cada aviso abre, no condomínio dele, a lista que foi contada", async ({
 }) => {
   await seed(page);
   await page.goto("/");
-  const home = page
-    .locator(".tabs")
-    .getByRole("button", { name: "Início", exact: true });
+  const home = page.locator(".panel-side .nav-item", { hasText: "Início" });
   const chip = (name: string) =>
     page.locator(".exception-chip", { hasText: name });
   const rows = page.locator(".page tbody tr");
@@ -73,12 +71,10 @@ test("cada aviso abre, no condomínio dele, a lista que foi contada", async ({
     }
   }
 
-  // Início: uma linha por condomínio, cada uma abre o condomínio certo.
-  await home.click();
+  // Painel lateral: uma linha por condomínio, mesmo estando em outra tela.
   await page
-    .locator(".exception-chip", {
-      hasText: "Ocorrências abertas · Edifício Beta",
-    })
+    .locator(".side-widget")
+    .getByRole("button", { name: "Ocorrências abertas · Edifício Beta" })
     .click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Chamado Edifício Beta");

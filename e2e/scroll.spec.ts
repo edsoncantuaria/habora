@@ -59,9 +59,8 @@ async function seed(page: Page) {
 }
 
 async function goTab(page: Page, name: string) {
-  const top = page.locator(".tabs").getByRole("button", { name, exact: true });
-  if (await top.isVisible()) {
-    await top.click();
+  if (await page.locator(".side-nav").isVisible()) {
+    await page.locator(".side-nav .nav-item").filter({ hasText: name }).click();
     return;
   }
   const bottom = page.locator(".bottom-bar");
@@ -111,18 +110,107 @@ for (const [width, height] of [
       page.getByRole("heading", { name: "Hoje no condomínio" }),
     ).toBeVisible();
 
-    // Página longa (muitas ocorrências): quem rola é o documento, não um miolo.
+    // Página longa (muitas ocorrências): sem miolo rolando dentro da página.
     expect(await nestedVertical(page, ".page")).toEqual([]);
-    expect(await nestedVertical(page, ".topbar")).toEqual([]);
+    expect(await nestedVertical(page, ".shell-main")).toEqual([]);
     await goTab(page, "Ocorrências");
     await expect(page.locator(".page tbody tr").first()).toBeVisible();
     expect(await nestedVertical(page, ".page")).toEqual([]);
-    const pageScroll = await page.evaluate(() => ({
-      doc: document.documentElement.scrollHeight > window.innerHeight,
-      topbar: getComputedStyle(document.querySelector(".topbar")!).position,
-    }));
-    expect(pageScroll.doc).toBe(true);
-    expect(pageScroll.topbar).toBe("sticky");
+
+    if (width >= 721) {
+      // Desktop: documento travado; sidebar e conteúdo têm scroll próprio.
+      const layout = await page.evaluate(() => {
+        const shell = document.querySelector(".shell")!;
+        const main = document.querySelector(".shell-main")!;
+        const side = document.querySelector(".side-scroll")!;
+        const rail = document.querySelector(".rail-list")!;
+        const panel = document.querySelector(".panel-side")!;
+        const railEl = document.querySelector(".rail")!;
+        return {
+          shellHeight: shell.getBoundingClientRect().height,
+          viewport: window.innerHeight,
+          docFits:
+            document.documentElement.scrollHeight <= window.innerHeight + 1,
+          mainOverflow: getComputedStyle(main).overflowY,
+          mainScrolls: main.scrollHeight > main.clientHeight + 1,
+          sideOverflow: getComputedStyle(side).overflowY,
+          sideOverscroll: getComputedStyle(side).overscrollBehaviorY,
+          railOverflow: getComputedStyle(rail).overflowY,
+          railOverscroll: getComputedStyle(rail).overscrollBehaviorY,
+          panelTop: panel.getBoundingClientRect().top,
+          panelLeft: panel.getBoundingClientRect().left,
+          railTop: railEl.getBoundingClientRect().top,
+        };
+      });
+      expect(layout.shellHeight).toBeCloseTo(layout.viewport, 0);
+      expect(layout.docFits).toBe(true);
+      expect(layout.mainOverflow).toBe("auto");
+      expect(layout.mainScrolls).toBe(true);
+      expect(layout.sideOverflow).toBe("auto");
+      expect(layout.sideOverscroll).toBe("contain");
+      expect(layout.railOverflow).toBe("auto");
+      expect(layout.railOverscroll).toBe("contain");
+
+      // Rolar o conteúdo não move a sidebar nem o documento.
+      await page.locator(".shell-main").evaluate((el) => {
+        el.scrollTop = 320;
+      });
+      const afterMain = await page.evaluate(() => {
+        const main = document.querySelector(".shell-main")!;
+        const side = document.querySelector(".side-scroll")!;
+        const panel = document.querySelector(".panel-side")!;
+        const rail = document.querySelector(".rail")!;
+        return {
+          mainTop: main.scrollTop,
+          sideTop: side.scrollTop,
+          windowY: window.scrollY,
+          panelTop: panel.getBoundingClientRect().top,
+          panelLeft: panel.getBoundingClientRect().left,
+          railTop: rail.getBoundingClientRect().top,
+        };
+      });
+      expect(afterMain.mainTop).toBeGreaterThan(0);
+      expect(afterMain.sideTop).toBe(0);
+      expect(afterMain.windowY).toBe(0);
+      expect(afterMain.panelTop).toBeCloseTo(layout.panelTop, 0);
+      expect(afterMain.panelLeft).toBeCloseTo(layout.panelLeft, 0);
+      expect(afterMain.railTop).toBeCloseTo(layout.railTop, 0);
+
+      // Rolar a sidebar (quando houver conteúdo) não move o conteúdo.
+      const sidebar = await page.evaluate(() => {
+        const main = document.querySelector(".shell-main")!;
+        const side = document.querySelector(".side-scroll")!;
+        const before = main.scrollTop;
+        side.scrollTop = side.scrollHeight;
+        return {
+          mainBefore: before,
+          mainAfter: main.scrollTop,
+          windowY: window.scrollY,
+          sideScrolls: side.scrollHeight > side.clientHeight + 1,
+        };
+      });
+      expect(sidebar.mainAfter).toBe(sidebar.mainBefore);
+      expect(sidebar.windowY).toBe(0);
+    } else {
+      // Celular: quem rola é o documento, sem scroll interno na página.
+      const mobileScroll = await page.evaluate(() => {
+        const main = document.querySelector(".shell-main")!;
+        return {
+          doc: document.documentElement.scrollHeight > window.innerHeight,
+          mainOverflow: getComputedStyle(main).overflowY,
+          rail: getComputedStyle(document.querySelector(".rail")!).display,
+          panel: getComputedStyle(document.querySelector(".panel-side")!)
+            .display,
+        };
+      });
+      expect(mobileScroll.doc).toBe(true);
+      expect(mobileScroll.mainOverflow).toBe("visible");
+      expect(mobileScroll.rail).toBe("none");
+      expect(mobileScroll.panel).toBe("none");
+      await page.evaluate(() => window.scrollTo(0, 240));
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
 
     // Modal longo: só o corpo rola; cabeçalho fica parado e o fundo travado.
     await goTab(page, "Condomínios");
@@ -141,6 +229,7 @@ for (const [width, height] of [
         bodyOverflow: getComputedStyle(body).overflowY,
         bodyScrolls: body.scrollHeight > body.clientHeight + 1,
         htmlLocked: getComputedStyle(document.documentElement).overflowY,
+        bodyLocked: getComputedStyle(document.body).overflowY,
         inViewport: box.getBoundingClientRect().bottom <= innerHeight + 1,
         headTop: head.getBoundingClientRect().top,
         bodyBottom: body.getBoundingClientRect().bottom,
@@ -150,6 +239,7 @@ for (const [width, height] of [
     expect(modal.bodyOverflow).toBe("auto");
     expect(modal.bodyScrolls).toBe(true);
     expect(modal.htmlLocked).toBe("hidden");
+    expect(modal.bodyLocked).toBe("hidden");
     expect(modal.inViewport).toBe(true);
     await page.locator(".modal-body").evaluate((el) => {
       el.scrollTop = el.scrollHeight;
@@ -164,11 +254,14 @@ for (const [width, height] of [
     expect(bodyAfter).toBeCloseTo(modal.bodyBottom, 0);
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
-    expect(
-      await page.evaluate(() =>
-        document.documentElement.classList.contains("modal-open"),
-      ),
-    ).toBe(false);
+    const unlocked = await page.evaluate(() => ({
+      html: document.documentElement.classList.contains("modal-open"),
+      htmlOverflow: getComputedStyle(document.documentElement).overflowY,
+      bodyOverflow: getComputedStyle(document.body).overflowY,
+    }));
+    expect(unlocked.html).toBe(false);
+    expect(unlocked.htmlOverflow).not.toBe("hidden");
+    expect(unlocked.bodyOverflow).not.toBe("hidden");
 
     // Modal com rodapé: o rodapé fica visível enquanto o corpo rola.
     await goTab(page, "Contas");
@@ -215,12 +308,15 @@ for (const [width, height] of [
         const rect = el.getBoundingClientRect();
         return {
           overflow: getComputedStyle(el).overflowY,
+          overscroll: getComputedStyle(el).overscrollBehaviorY,
           bottom: rect.bottom,
           top: rect.top,
           max: getComputedStyle(el).maxHeight,
         };
       });
       expect(sheetState.overflow).toBe("auto");
+      expect(sheetState.overscroll).toBe("contain");
+      expect(sheetState.max).not.toBe("none");
       expect(sheetState.bottom).toBeLessThanOrEqual(height);
       expect(sheetState.top).toBeGreaterThanOrEqual(0);
       await page

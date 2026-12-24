@@ -10,7 +10,7 @@ async function register(page: Page, email: string, condoName: string) {
   await page.goto("/");
   await page.getByLabel("Nome do condomínio").fill(condoName);
   await page
-    .getByRole("button", { name: "Abrir administradora" })
+    .getByRole("button", { name: "Começar pelo condomínio" })
     .first()
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Edson Exemplo");
@@ -41,13 +41,10 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await expect(
     page.getByRole("heading", { name: "Residencial Horizonte" }),
   ).toBeVisible();
-  // O condomínio novo vira o contexto ativo no topo e na lista, com a foto.
-  const selectedCondo = page.locator(".split .list-item[aria-current='true']");
-  await expect(selectedCondo).toContainText("Residencial Horizonte");
-  await expect(selectedCondo.locator("img")).toBeVisible();
-  await expect(page.locator(".topbar .picker-button")).toContainText(
-    "Residencial Horizonte",
-  );
+  // Trilho do prédio: o condomínio novo vira o contexto ativo, com a foto.
+  const railCondo = page.getByRole("button", { name: "Residencial Horizonte" });
+  await expect(railCondo.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(railCondo.first().locator("img")).toBeVisible();
 
   // Unidades: erro de duplicidade mantém o que foi digitado.
   for (const [label, fraction] of [
@@ -133,43 +130,32 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await receipt.getByRole("button", { name: "Fechar" }).first().click();
   await page.getByRole("button", { name: "Fechar" }).last().click();
 
-  // Ocorrência com foto: criar, aparece na exceção do Início, cancelar com confirmação.
+  // Ocorrência com foto: criar, aparece na exceção da sidebar, cancelar com confirmação.
   await page.getByRole("button", { name: "Ocorrências" }).first().click();
   await page.getByRole("button", { name: "Nova ocorrência" }).click();
   await page.getByLabel("Título da ocorrência").fill("Portão travado");
   await page.locator('[role="dialog"] input[type="file"]').setInputFiles(photo);
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Portão travado")).toBeVisible();
-  // Exceção acionável no Início: o chip leva à lista que ele contou.
-  await page
-    .locator(".tabs")
-    .getByRole("button", { name: "Início", exact: true })
-    .click();
-  const ticketNotice = page.locator(".exception-chip", {
-    hasText: "Ocorrências abertas",
-  });
-  await expect(ticketNotice).toBeVisible();
-  await expect(ticketNotice).toContainText("1");
-  await ticketNotice.click();
+  // Exceção acionável na sidebar, sem número: o ponto e o rótulo levam à tela.
   await expect(
-    page.locator(".tabs .tab[aria-current='page']"),
-  ).toHaveAccessibleName("Ocorrências");
+    page.locator(".side-widget").getByRole("button", {
+      name: "Ocorrências abertas",
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".panel-side .nav-count")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancelar ocorrência" }).click();
   await expect(page.getByText("Cancelar esta ocorrência?")).toBeVisible();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Cancelar ocorrência" })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  // O aviso abriu a lista só das ativas; em "Todos os status" aparece cancelada.
-  await page.locator(".filter-picker .picker-button").click();
-  await page.getByRole("option", { name: "Todos os status" }).click();
   await expect(page.getByText("Cancelada", { exact: true })).toBeVisible();
-  await page
-    .locator(".tabs")
-    .getByRole("button", { name: "Início", exact: true })
-    .click();
-  await expect(ticketNotice).toHaveCount(0);
+  await expect(
+    page.locator(".side-widget").getByRole("button", {
+      name: "Ocorrências abertas",
+    }),
+  ).toHaveCount(0);
 
   // Assembleia: criar, remarcar, cancelar.
   await page.getByRole("button", { name: "Assembleias" }).first().click();
@@ -212,11 +198,11 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
 
   // Persistência: recarregar mantém a sessão e o condomínio ativo.
   await page.reload();
-  await expect(page.locator(".topbar .picker-button")).toContainText(
-    "Residencial Horizonte",
-  );
+  await expect(
+    page.getByRole("button", { name: "Residencial Horizonte" }).first(),
+  ).toHaveAttribute("aria-pressed", "true");
   await page
-    .locator(".topbar")
+    .getByRole("complementary")
     .getByRole("button", { name: "Conta", exact: true })
     .click();
   await page.getByRole("menuitem", { name: "Sair" }).click();
