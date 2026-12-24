@@ -115,7 +115,7 @@ Pendência conhecida: `required` nativo ainda dispara o balão de validação do
 
 **Animação nova (uma): recolher/expandir do painel**
 
-- Rótulos desvanecem e deslizam (`opacity` + `translateX(-6px)`, 160–240ms, easing `cubic-bezier(.2,.7,.2,1)`), ícones assentam em sequência curta (`icon-settle`, 320ms, 18ms de atraso entre itens, só ao alternar), chevron gira 180° (240ms). Rótulos reaparecem com escalonamento de 10ms por item; ao recolher, sem atraso, para não atrasar a resposta ao clique.
+- Rótulos desvanecem e deslizam (`opacity` + `translateX(-6px)`, 160–240ms, easing `--ease`), ícones assentam em sequência curta (`icon-settle`, 320ms, 18ms de atraso entre itens, só ao alternar), chevron gira 180° (240ms). Rótulos reaparecem com escalonamento de 10ms por item; ao recolher, sem atraso, para não atrasar a resposta ao clique.
 - Exceção registrada ao só-transform/opacity: a largura da coluna do grid (`grid-template-columns`, 240ms) e `max-width` dos rótulos transicionam, porque é o próprio layout mudando.
 - `prefers-reduced-motion`: a regra global já zera `transition`/`animation`, a troca é instantânea.
 - Referência de padrão (extraído, sem copiar código nem interface): sidebar colapsável com rótulo que some e tooltip no ícone, como catalogado em transitions.dev e detail.design. Não repete atos empilhados, contadores nem palavra rotativa do Habora, nem o indicador deslizante do Velmia ou o carimbo de status do Vekaro.

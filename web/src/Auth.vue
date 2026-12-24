@@ -55,7 +55,7 @@ async function submit() {
         method: "POST",
         body: { token: props.resetToken ?? "", password: password.value },
       });
-      toast(t("saveNewPassword"));
+      toast(t("passwordChanged"));
       mode.value = "login";
     }
   } catch (err) {

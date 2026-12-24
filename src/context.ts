@@ -2,7 +2,7 @@ import type { Context, Hono } from "hono";
 import type { Db } from "./db.js";
 import type { Mailer } from "./mail.js";
 import type { FetchFn, PaymentEnv } from "./payments.js";
-import { HttpError } from "./util.js";
+import { HttpError, checkPhoto } from "./util.js";
 
 export interface AppDeps {
   db: Db;
@@ -62,6 +62,10 @@ export function requireInt(
   )
     throw new HttpError(400, `Informe ${label} entre ${min} e ${max}.`);
   return value;
+}
+/** Foto na edição: ausente mantém a atual; texto vazio remove. */
+export function nextPhoto(value: unknown, current: string): string {
+  return value === undefined ? current : checkPhoto(value);
 }
 export interface CondoRow {
   id: string;

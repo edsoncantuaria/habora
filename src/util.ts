@@ -123,8 +123,11 @@ export function todaySP(now = new Date()): string {
     day: "2-digit",
   }).format(now);
 }
+/** AAAA-MM-DD de um dia que existe (31/02 não passa). */
 export function isDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 export function isCompetence(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);

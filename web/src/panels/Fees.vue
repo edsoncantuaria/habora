@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { guarded } from "../guard";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { Download } from "lucide-vue-next";
 import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
-import Modal from "../components/Modal.vue";
+import ConfirmModal from "../components/ConfirmModal.vue";
+import LoadState from "../components/LoadState.vue";
+import MonthStepper from "../components/MonthStepper.vue";
 import Picker from "../components/Picker.vue";
-import ReceiptModal from "../components/ReceiptModal.vue";
-import RowMenu from "../components/RowMenu.vue";
+import Tabs from "../components/Tabs.vue";
 import { t } from "../i18n";
+import { downloadCsv } from "../lib/csv";
+import { useResource } from "../lib/resource";
+import { unitName } from "../lib/units";
 import type { Charge, Fee } from "../types";
 import {
   competenceToBr,
@@ -17,98 +21,63 @@ import {
   isoToBr,
   money,
   moneyInput,
-  parseMoney,
   toast,
 } from "../ui";
+import Delinquency, { type Debtor } from "./fees/Delinquency.vue";
+import FeeTable from "./fees/FeeTable.vue";
+import GenerateModal from "./fees/GenerateModal.vue";
+import HistoryModal from "./fees/HistoryModal.vue";
+import PayModal from "./fees/PayModal.vue";
 
-const props = defineProps<{ condoId: string }>();
+const props = defineProps<{ condoId: string; startView?: string }>();
+const emit = defineEmits<{ condos: [] }>();
 const fees = ref<Fee[]>([]);
+const debtors = ref<Debtor[]>([]);
 const summary = ref({
   openCents: 0,
   overdueCents: 0,
   overdueCount: 0,
   paidCents: 0,
 });
-const delinquency = ref<
-  {
-    unitLabel: string;
-    block: string;
-    fees: number;
-    totalCents: number;
-    oldestDue: string;
-  }[]
->([]);
+const view = ref(props.startView ?? "month");
 const competence = ref(currentCompetenceBr());
 const statusFilter = ref("all");
-const receiptId = ref("");
-const modal = ref<"" | "generate" | "charge" | "pay" | "history" | "cancel">(
-  "",
+const search = ref("");
+const action = ref<{ kind: string; fee: Fee | null } | null>(null);
+
+const { loading, ready, error, reload } = useResource(
+  () =>
+    Promise.all([
+      api<{ fees: Fee[]; summary: typeof summary.value }>(
+        `/api/condos/${props.condoId}/fees?competence=${competenceToIso(competence.value)}`,
+      ),
+      api<{ units: Debtor[] }>(`/api/condos/${props.condoId}/delinquency`),
+    ]),
+  ([month, late]) => {
+    fees.value = month.fees;
+    summary.value = month.summary;
+    debtors.value = late.units;
+  },
 );
-const activeFee = ref<Fee | null>(null);
-const budget = ref("");
-const payAmount = ref("");
-const payMethod = ref("pix-manual");
-const history = ref<{
-  charges: Charge[];
-  payments: {
-    id: string;
-    amountCents: number;
-    method: string;
-    paidAt: string;
-  }[];
-}>({
-  charges: [],
-  payments: [],
+// Mês novo: as linhas do anterior não podem ficar na tela com outro período.
+watch(competence, () => {
+  ready.value = false;
+  void reload();
 });
 
 const filtered = computed(() =>
   fees.value.filter((fee) => {
+    const name = `${fee.block} ${fee.unitLabel} ${unitName({ block: fee.block, label: fee.unitLabel })}`;
+    if (!name.toLowerCase().includes(search.value.trim().toLowerCase()))
+      return false;
     if (statusFilter.value === "all") return true;
     if (statusFilter.value === "overdue") return fee.overdue;
     return fee.status === statusFilter.value;
   }),
 );
 
-async function load() {
-  if (!props.condoId) return;
-  try {
-    const data = await api<{ fees: Fee[]; summary: typeof summary.value }>(
-      `/api/condos/${props.condoId}/fees?competence=${competenceToIso(competence.value)}`,
-    );
-    fees.value = data.fees;
-    summary.value = data.summary;
-    const del = await api<{ units: typeof delinquency.value }>(
-      `/api/condos/${props.condoId}/delinquency`,
-    );
-    delinquency.value = del.units;
-  } catch (err) {
-    fail(err);
-  }
-}
-watch(() => props.condoId, load);
-onMounted(load);
-
-async function generate() {
-  try {
-    const data = await api<{ created: number; skipped: number }>(
-      `/api/condos/${props.condoId}/fees/generate`,
-      {
-        method: "POST",
-        body: {
-          competence: competenceToIso(competence.value),
-          totalCents: parseMoney(budget.value),
-        },
-      },
-    );
-    toast(`${data.created} · ${data.skipped}`, "ok", {
-      label: t("seeOpenFees"),
-      run: () => (statusFilter.value = "open"),
-    });
-    modal.value = "";
-    await load();
-  } catch (err) {
-    fail(err);
-  }
+function open(kind: string, fee: Fee | null = null) {
+  action.value = { kind, fee };
 }
 async function createFeeCharge(input: {
   provider: string;
@@ -116,75 +85,86 @@ async function createFeeCharge(input: {
   installments: number;
 }): Promise<Charge> {
   const data = await api<{ charge: Charge }>(
-    `/api/fees/${activeFee.value?.id}/charge`,
+    `/api/fees/${action.value?.fee?.id}/charge`,
     { method: "POST", body: input },
   );
   return data.charge;
 }
-async function registerPayment() {
-  if (!activeFee.value) return;
+async function cancelFee() {
   try {
-    await api(`/api/fees/${activeFee.value.id}/payments`, {
-      method: "POST",
-      body: {
-        amountCents: parseMoney(payAmount.value),
-        method: payMethod.value,
-      },
-    });
-    modal.value = "";
-    await load();
+    await api(`/api/fees/${action.value?.fee?.id}/cancel`, { method: "POST" });
+    toast(t("feeCancelled"));
+    await reload();
   } catch (err) {
     fail(err);
   }
 }
-function askCancelFee(fee: Fee) {
-  activeFee.value = fee;
-  modal.value = "cancel";
+function onGenerated(data: {
+  month: string;
+  created: number;
+  skipped: number;
+}) {
+  toast(
+    `${t("feesGenerated")}: ${data.created} · ${t("feesSkipped")}: ${data.skipped}`,
+    data.created ? "ok" : "warn",
+    {
+      label: t("seeOpenFees"),
+      run: () => (statusFilter.value = "open"),
+    },
+  );
+  search.value = "";
+  if (data.month === competence.value) void reload();
+  else competence.value = data.month;
 }
-async function doCancelFee() {
-  if (!activeFee.value) return;
-  try {
-    await api(`/api/fees/${activeFee.value.id}/cancel`, { method: "POST" });
-    modal.value = "";
-    await load();
-  } catch (err) {
-    fail(err);
-  }
+function openDebtor(row: Debtor) {
+  competence.value = competenceToBr(row.oldestDue.slice(0, 7));
+  search.value = unitName({ block: row.block, label: row.unitLabel });
+  statusFilter.value = "overdue";
+  view.value = "month";
 }
-async function openHistory(fee: Fee) {
-  activeFee.value = fee;
-  try {
-    history.value = await api(`/api/fees/${fee.id}/charges`);
-    modal.value = "history";
-  } catch (err) {
-    fail(err);
-  }
+function exportCsv() {
+  downloadCsv(`${t("tabFees")}-${competenceToIso(competence.value)}`, [
+    [
+      t("unit"),
+      t("dueDate"),
+      t("fee"),
+      t("total"),
+      t("receivedLabelShort"),
+      t("remaining"),
+      t("status"),
+    ],
+    ...filtered.value.map((f) => [
+      unitName({ block: f.block, label: f.unitLabel }),
+      isoToBr(f.dueDate),
+      moneyInput(f.amountCents),
+      moneyInput(f.totalCents),
+      moneyInput(f.paidCents),
+      moneyInput(f.remainingCents),
+      f.overdue ? t("overdue") : t(f.status === "open" ? "open" : f.status),
+    ]),
+  ]);
 }
-function feeStatus(fee: Fee): { label: string; cls: string } {
-  if (fee.status === "paid") return { label: t("paid"), cls: "ok" };
-  if (fee.status === "cancelled") return { label: t("cancel"), cls: "" };
-  if (fee.overdue) return { label: t("overdue"), cls: "error" };
-  return { label: t("open"), cls: "warn" };
-}
-const { busy: generateBusy, run: generateRun } = guarded(generate);
-const { busy: registerPaymentBusy, run: registerPaymentRun } =
-  guarded(registerPayment);
 </script>
 <template>
   <div>
     <div class="page-head">
       <h1>{{ t("tabFees") }}</h1>
       <span class="spacer" />
-      <button type="button" class="btn primary" @click="modal = 'generate'">
+      <button type="button" class="btn primary" @click="open('generate')">
         {{ t("generateFees") }}
       </button>
     </div>
-    <div class="toolbar">
-      <label style="flex-direction: row; align-items: center; gap: 8px">
-        {{ t("competence") }}
-        <input v-model="competence" style="width: 110px" @change="load" />
-      </label>
-      <div style="width: 180px">
+    <Tabs
+      v-model="view"
+      :label="t('tabFees')"
+      :items="[
+        { value: 'month', label: t('monthFees') },
+        { value: 'late', label: t('delinquency') },
+      ]"
+    />
+    <div v-if="view === 'month'" class="toolbar">
+      <MonthStepper v-model="competence" :label="t('competence')" />
+      <div class="filter-picker">
         <Picker
           v-model="statusFilter"
           :label="t('status')"
@@ -193,284 +173,109 @@ const { busy: registerPaymentBusy, run: registerPaymentRun } =
             { value: 'open', label: t('open') },
             { value: 'overdue', label: t('overdue') },
             { value: 'paid', label: t('paid') },
+            { value: 'cancelled', label: t('cancelled') },
           ]"
         />
       </div>
+      <input
+        v-model="search"
+        class="search-input"
+        :placeholder="t('searchUnit')"
+        :aria-label="t('search')"
+      />
+      <span class="spacer" />
+      <button
+        v-if="filtered.length"
+        type="button"
+        class="btn ghost small"
+        @click="exportCsv"
+      >
+        <Download :size="13" aria-hidden="true" />CSV
+      </button>
     </div>
 
-    <div class="panel" style="margin-bottom: 16px">
-      <div class="summary-strip">
-        <button
-          v-if="summary.overdueCount > 0"
-          type="button"
-          class="exception-chip"
-          @click="statusFilter = 'overdue'"
-        >
-          <span class="dot error" />{{ t("summaryOverdue") }} ·
-          {{ summary.overdueCount }} · {{ money(summary.overdueCents) }}
-        </button>
-        <p v-else class="hint">
-          {{ t("summaryOverdue") }}: {{ money(summary.overdueCents) }}
-        </p>
-        <p class="hint summary-line">
-          {{ t("summaryOpen") }} {{ money(summary.openCents) }} ·
-          {{ t("summaryPaid") }} {{ money(summary.paidCents) }}
-        </p>
-      </div>
-    </div>
-
-    <div class="panel table-wrap" style="margin-bottom: 16px">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ t("unit") }}</th>
-            <th>{{ t("dueDate") }}</th>
-            <th class="num">{{ t("fee") }}</th>
-            <th class="num">{{ t("total") }}</th>
-            <th class="num">{{ t("remaining") }}</th>
-            <th>{{ t("status") }}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="fee in filtered" :key="fee.id">
-            <td class="cell-main">
-              {{ fee.block ? fee.block + " · " : "" }}{{ fee.unitLabel }}
-              <span class="cell-sub">{{ competenceToBr(fee.competence) }}</span>
-            </td>
-            <td>
-              {{ isoToBr(fee.dueDate) }}
-              <span
-                v-if="fee.daysLate > 0 && fee.status === 'open'"
-                class="cell-sub"
-              >
-                · {{ fee.daysLate }} {{ t("daysLate").toLowerCase() }}
-              </span>
-            </td>
-            <td class="num">{{ money(fee.amountCents) }}</td>
-            <td class="num">{{ money(fee.totalCents) }}</td>
-            <td class="num">{{ money(fee.remainingCents) }}</td>
-            <td>
-              <span class="chip" :class="feeStatus(fee).cls">
-                <span class="dot" />{{ feeStatus(fee).label }}
-              </span>
-            </td>
-            <td class="num">
-              <template v-if="fee.status === 'open'">
-                <button
-                  type="button"
-                  class="btn link"
-                  @click="
-                    activeFee = fee;
-                    modal = 'charge';
-                  "
-                >
-                  {{ t("charge") }}
-                </button>
-                <RowMenu
-                  :items="[
-                    {
-                      label: t('registerPayment'),
-                      run: () => {
-                        activeFee = fee;
-                        payAmount = moneyInput(fee.remainingCents);
-                        modal = 'pay';
-                      },
-                    },
-                    {
-                      label: t('chargesHistory'),
-                      run: () => openHistory(fee),
-                    },
-                    {
-                      label: t('cancelFee'),
-                      danger: true,
-                      run: () => askCancelFee(fee),
-                    },
-                  ]"
-                />
-              </template>
-              <button
-                v-else
-                type="button"
-                class="btn link"
-                @click="openHistory(fee)"
-              >
-                {{ t("chargesHistory") }}
-              </button>
-            </td>
-          </tr>
-          <tr v-if="filtered.length === 0">
-            <td colspan="7" class="empty">
-              <button
-                type="button"
-                class="btn primary"
-                @click="modal = 'generate'"
-              >
-                {{ t("generateFees") }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel">
-      <div class="panel-pad" style="padding-bottom: 10px">
-        <h2>{{ t("delinquency") }}</h2>
-      </div>
-      <div v-if="delinquency.length === 0" class="empty">
-        {{ t("delinquencyEmpty") }}
-      </div>
-      <div v-else class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{{ t("unit") }}</th>
-              <th class="num">{{ t("feesCount") }}</th>
-              <th>{{ t("oldestDue") }}</th>
-              <th class="num">{{ t("total") }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in delinquency" :key="row.block + row.unitLabel">
-              <td class="cell-main">
-                {{ row.block ? row.block + " · " : "" }}{{ row.unitLabel }}
-              </td>
-              <td class="num">{{ row.fees }}</td>
-              <td>{{ isoToBr(row.oldestDue) }}</td>
-              <td class="num">{{ money(row.totalCents) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <Modal
-      v-if="modal === 'generate'"
-      :title="t('generateFees')"
-      @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="generateRun">
-        <label
-          >{{ t("competence") }}<input v-model="competence" required
-        /></label>
-        <label
-          >{{ t("monthBudget")
-          }}<input v-model="budget" inputmode="decimal" required
-        /></label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button type="submit" class="btn primary" :disabled="generateBusy">
-            {{ t("generate") }}
-          </button>
+    <LoadState :ready="ready" :loading="loading" :error="error" @retry="reload">
+      <template v-if="view === 'month'">
+        <div class="panel summary-panel">
+          <div class="summary-strip">
+            <button
+              v-if="summary.overdueCount > 0"
+              type="button"
+              class="exception-chip"
+              @click="statusFilter = 'overdue'"
+            >
+              <span class="dot error" />{{ t("summaryOverdue") }} ·
+              {{ summary.overdueCount }} · {{ money(summary.overdueCents) }}
+            </button>
+            <p v-else class="hint">
+              {{ t("summaryOverdue") }}: {{ money(summary.overdueCents) }}
+            </p>
+            <p class="hint summary-line">
+              {{ t("summaryOpen") }} {{ money(summary.openCents) }} ·
+              {{ t("summaryPaid") }} {{ money(summary.paidCents) }}
+            </p>
+          </div>
         </div>
-      </form>
-    </Modal>
-
-    <Modal
-      v-if="modal === 'cancel' && activeFee"
-      :title="t('cancelFee')"
-      @close="modal = ''"
-    >
-      <p>{{ t("confirmCancelFee") }}</p>
-      <div class="form-actions" style="margin-top: 16px">
-        <button type="button" class="btn ghost" @click="modal = ''">
-          {{ t("cancel") }}
-        </button>
-        <button type="button" class="btn primary" @click="doCancelFee">
-          {{ t("cancelFee") }}
-        </button>
-      </div>
-    </Modal>
-
-    <ChargeModal
-      v-if="modal === 'charge' && activeFee"
-      :title="t('chargeTitle')"
-      :max-cents="activeFee.remainingCents"
-      :create="createFeeCharge"
-      @close="modal = ''"
-      @done="load"
-    />
-
-    <Modal
-      v-if="modal === 'pay' && activeFee"
-      :title="t('registerPayment')"
-      @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="registerPaymentRun">
-        <label
-          >{{ t("amountNow")
-          }}<input v-model="payAmount" inputmode="decimal" required
-        /></label>
-        <label>
-          {{ t("paymentMethod") }}
-          <Picker
-            v-model="payMethod"
-            :label="t('paymentMethod')"
-            :options="[
-              { value: 'pix-manual', label: t('methodPixManual') },
-              { value: 'transfer', label: t('methodTransfer') },
-              { value: 'cash', label: t('methodCash') },
-              { value: 'card', label: t('methodCard') },
-            ]"
-          />
-        </label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button
-            type="submit"
-            class="btn primary"
-            :disabled="registerPaymentBusy"
-          >
-            {{ t("confirmPayment") }}
-          </button>
+        <div v-if="fees.length === 0" class="panel empty">
+          <p>{{ t("emptyFees") }}</p>
+          <p class="empty-cta">
+            <button type="button" class="btn primary" @click="open('generate')">
+              {{ t("generateFees") }}
+            </button>
+          </p>
         </div>
-      </form>
-    </Modal>
+        <div v-else-if="filtered.length === 0" class="panel empty">
+          {{ t("noResults") }}
+        </div>
+        <FeeTable
+          v-else
+          :fees="filtered"
+          @charge="(f) => open('charge', f)"
+          @pay="(f) => open('pay', f)"
+          @history="(f) => open('history', f)"
+          @cancel="(f) => open('cancel', f)"
+        />
+      </template>
+      <Delinquency v-else :rows="debtors" @open="openDebtor" />
+    </LoadState>
 
-    <Modal
-      v-if="modal === 'history'"
-      :title="t('chargesHistory')"
-      @close="modal = ''"
-    >
-      <div class="stack" style="gap: 8px">
-        <p v-for="charge in history.charges" :key="charge.id">
-          <strong>{{ money(charge.amountCents) }}</strong>
-          <span class="hint">
-            · {{ charge.provider }} · {{ charge.installments }}x ·
-            {{ charge.status }}
-          </span>
-        </p>
-        <p v-for="payment in history.payments" :key="payment.id" class="row">
-          <strong>{{ money(payment.amountCents) }}</strong>
-          <span class="hint"
-            >· {{ payment.method }} · {{ isoToBr(payment.paidAt) }}</span
-          >
-          <button
-            type="button"
-            class="btn link"
-            @click="receiptId = payment.id"
-          >
-            {{ t("receipt") }}
-          </button>
-        </p>
-        <p
-          v-if="history.charges.length === 0 && history.payments.length === 0"
-          class="hint"
-        >
-          {{ t("emptyLedger") }}
-        </p>
-      </div>
-    </Modal>
-
-    <ReceiptModal
-      v-if="receiptId"
-      :payment-id="receiptId"
-      @close="receiptId = ''"
+    <GenerateModal
+      v-if="action?.kind === 'generate'"
+      :condo-id="condoId"
+      :month="competence"
+      @close="action = null"
+      @done="onGenerated"
+      @condos="emit('condos')"
     />
+    <template v-if="action?.fee">
+      <ChargeModal
+        v-if="action.kind === 'charge'"
+        :title="t('chargeTitle')"
+        :max-cents="action.fee.remainingCents"
+        :create="createFeeCharge"
+        @close="action = null"
+        @done="reload"
+      />
+      <PayModal
+        v-else-if="action.kind === 'pay'"
+        :fee="action.fee"
+        @close="action = null"
+        @done="reload"
+      />
+      <HistoryModal
+        v-else-if="action.kind === 'history'"
+        :fee="action.fee"
+        @close="action = null"
+      />
+      <ConfirmModal
+        v-else-if="action.kind === 'cancel'"
+        :title="t('cancelFee')"
+        :message="t('confirmCancelFee')"
+        :confirm-label="t('cancelFee')"
+        :run="cancelFee"
+        danger
+        @close="action = null"
+      />
+    </template>
   </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue";
 import { Ellipsis } from "lucide-vue-next";
 import { t } from "../i18n";
+import { useDropdown } from "../lib/dropdown";
 
 export interface RowMenuItem {
   label: string;
@@ -16,18 +16,16 @@ const props = withDefaults(
   }>(),
   { buttonClass: "btn ghost small" },
 );
-const open = ref(false);
-const root = ref<HTMLElement | null>(null);
-function onDocClick(event: MouseEvent) {
-  if (root.value && !root.value.contains(event.target as Node))
-    open.value = false;
+const { open, anchor, menu, close } = useDropdown("end");
+function pick(item: RowMenuItem) {
+  close(true);
+  item.run();
 }
-document.addEventListener("click", onDocClick);
-onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
 </script>
 <template>
-  <span ref="root" class="menu-wrap">
+  <span class="menu-wrap">
     <button
+      ref="anchor"
       type="button"
       :class="props.buttonClass"
       aria-haspopup="menu"
@@ -38,19 +36,18 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
       <span v-if="props.label">{{ props.label }}</span>
       <Ellipsis v-else :size="15" aria-hidden="true" />
     </button>
-    <span v-if="open" class="menu-pop">
-      <button
-        v-for="item in items"
-        :key="item.label"
-        type="button"
-        :class="{ danger: item.danger }"
-        @click="
-          open = false;
-          item.run();
-        "
-      >
-        {{ item.label }}
-      </button>
-    </span>
+    <Teleport to="body">
+      <span v-if="open" ref="menu" class="menu-pop floating">
+        <button
+          v-for="item in items"
+          :key="item.label"
+          type="button"
+          :class="{ danger: item.danger }"
+          @click="pick(item)"
+        >
+          {{ item.label }}
+        </button>
+      </span>
+    </Teleport>
   </span>
 </template>

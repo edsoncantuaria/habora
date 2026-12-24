@@ -1,24 +1,31 @@
 import { reactive } from "vue";
 import { localeState } from "./i18n";
 
+export type ToastKind = "ok" | "error" | "warn";
 export const toastState = reactive<{
   message: string;
-  kind: string;
+  kind: ToastKind;
   actionLabel: string;
   action: (() => void) | null;
-}>({ message: "", kind: "ok", actionLabel: "", action: null });
+  turn: number;
+}>({ message: "", kind: "ok", actionLabel: "", action: null, turn: 0 });
 let toastTimer = 0;
+export function dismissToast(): void {
+  window.clearTimeout(toastTimer);
+  toastState.message = "";
+}
 export function toast(
   message: string,
-  kind: "ok" | "error" = "ok",
+  kind: ToastKind = "ok",
   action?: { label: string; run: () => void },
 ): void {
+  window.clearTimeout(toastTimer);
   toastState.message = message;
   toastState.kind = kind;
   toastState.actionLabel = action?.label ?? "";
   toastState.action = action?.run ?? null;
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (toastState.message = ""), 6000);
+  toastState.turn += 1;
+  toastTimer = window.setTimeout(dismissToast, kind === "error" ? 8000 : 6000);
 }
 /** Nome digitado na landing: abre o cadastro do condomínio já preenchido. */
 export const START_KEY = "habora-start-condo";
@@ -46,7 +53,7 @@ export function moneyInput(cents: number): string {
 }
 /** "1,25" (%) -> ppm. */
 export function parsePctToPpm(value: string): number {
-  const parsed = Number(value.replace(".", "").replace(",", "."));
+  const parsed = Number(value.replace(",", "."));
   return Number.isFinite(parsed) ? Math.round(parsed * 10000) : 0;
 }
 export function ppmToPct(ppm: number): string {

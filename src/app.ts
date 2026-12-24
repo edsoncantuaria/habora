@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import {
   body,
+  nextPhoto,
   optionalText,
   requireText,
   type App,
@@ -19,7 +20,6 @@ import { feeRoutes } from "./routes-fees.js";
 import {
   HttpError,
   RateLimiter,
-  checkPhoto,
   hashPassword,
   id,
   nowIso,
@@ -322,7 +322,7 @@ export function createApp(deps: AppDeps): App {
       `UPDATE companies SET name = ?, logo = ?, document = ?, phone = ?, address = ?
        WHERE id = ?`,
       requireText(input.name, "o nome da administradora"),
-      checkPhoto(input.logo) || current?.logo || "",
+      nextPhoto(input.logo, current?.logo ?? ""),
       optionalText(input.document, 40),
       optionalText(input.phone, 40),
       optionalText(input.address, 300),

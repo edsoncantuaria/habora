@@ -3,6 +3,7 @@ import {
   deps,
   getCondo,
   getUnit,
+  nextPhoto,
   optionalText,
   param,
   requireText,
@@ -74,6 +75,42 @@ function assemblyView(c: Ctx, assemblyId: string) {
   };
 }
 
+function agendaTitles(value: unknown): string[] {
+  const items = Array.isArray(value)
+    ? value.filter(
+        (i): i is string => typeof i === "string" && i.trim().length > 0,
+      )
+    : [];
+  if (items.length === 0)
+    throw new HttpError(400, "Informe pelo menos um item na pauta.");
+  return items.map((title) => title.trim().slice(0, 300));
+}
+function insertAgenda(c: Ctx, assemblyId: string, titles: string[]): void {
+  titles.forEach((title, position) =>
+    deps(c).db.run(
+      "INSERT INTO agenda_items (id, assembly_id, title, position) VALUES (?, ?, ?, ?)",
+      id("itm"),
+      assemblyId,
+      title,
+      position,
+    ),
+  );
+}
+
+function ticketFields(c: Ctx, input: Record<string, unknown>, condoId: string) {
+  return {
+    unitId:
+      typeof input.unitId === "string" && input.unitId
+        ? getUnit(c, input.unitId, condoId).id
+        : null,
+    title: requireText(input.title, "o título da ocorrência"),
+    description: optionalText(input.description, 2000),
+    priority: ["low", "normal", "high"].includes(String(input.priority))
+      ? String(input.priority)
+      : "normal",
+  };
+}
+
 export function communityRoutes(app: App): void {
   app.get("/api/condos/:id/assemblies", (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
@@ -90,13 +127,7 @@ export function communityRoutes(app: App): void {
     const heldOn = requireText(input.heldOn, "a data da assembleia", 10);
     if (!isDate(heldOn))
       throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
-    const items = Array.isArray(input.items)
-      ? input.items.filter(
-          (i): i is string => typeof i === "string" && i.trim().length > 0,
-        )
-      : [];
-    if (items.length === 0)
-      throw new HttpError(400, "Informe pelo menos um item na pauta.");
+    const items = agendaTitles(input.items);
     const assemblyId = id("asm");
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -110,15 +141,7 @@ export function communityRoutes(app: App): void {
         optionalText(input.location, 200),
         nowIso(),
       );
-      items.forEach((title, position) =>
-        deps(c).db.run(
-          "INSERT INTO agenda_items (id, assembly_id, title, position) VALUES (?, ?, ?, ?)",
-          id("itm"),
-          assemblyId,
-          title.trim().slice(0, 300),
-          position,
-        ),
-      );
+      insertAgenda(c, assemblyId, items);
     });
     return c.json({ assembly: assemblyView(c, assemblyId) }, 201);
   });
@@ -158,13 +181,23 @@ export function communityRoutes(app: App): void {
     const heldOn = requireText(input.heldOn, "a data da assembleia", 10);
     if (!isDate(heldOn))
       throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
-    deps(c).db.run(
-      "UPDATE assemblies SET title = ?, held_on = ?, location = ? WHERE id = ?",
-      requireText(input.title, "o título da assembleia"),
-      heldOn,
-      optionalText(input.location, 200),
-      assembly.id,
-    );
+    const title = requireText(input.title, "o título da assembleia");
+    const items = input.items === undefined ? null : agendaTitles(input.items);
+    deps(c).db.tx(() => {
+      deps(c).db.run(
+        "UPDATE assemblies SET title = ?, held_on = ?, location = ? WHERE id = ?",
+        title,
+        heldOn,
+        optionalText(input.location, 200),
+        assembly.id,
+      );
+      if (!items) return;
+      deps(c).db.run(
+        "DELETE FROM agenda_items WHERE assembly_id = ?",
+        assembly.id,
+      );
+      insertAgenda(c, assembly.id, items);
+    });
     return c.json({ assembly: assemblyView(c, assembly.id) });
   });
 
@@ -255,13 +288,7 @@ export function communityRoutes(app: App): void {
   app.post("/api/condos/:id/tickets", async (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
     const input = await body<Record<string, unknown>>(c);
-    const unitId =
-      typeof input.unitId === "string" && input.unitId
-        ? getUnit(c, input.unitId, condo.id).id
-        : null;
-    const priority = ["low", "normal", "high"].includes(String(input.priority))
-      ? String(input.priority)
-      : "normal";
+    const f = ticketFields(c, input, condo.id);
     const ticketId = id("tkt");
     deps(c).db.run(
       `INSERT INTO tickets (id, company_id, condo_id, unit_id, title, description,
@@ -269,14 +296,40 @@ export function communityRoutes(app: App): void {
       ticketId,
       session(c).companyId,
       condo.id,
-      unitId,
-      requireText(input.title, "o título da ocorrência"),
-      optionalText(input.description, 2000),
+      f.unitId,
+      f.title,
+      f.description,
       checkPhoto(input.photo),
-      priority,
+      f.priority,
       nowIso(),
     );
     return c.json({ id: ticketId }, 201);
+  });
+
+  app.put("/api/tickets/:id", async (c: Ctx) => {
+    const ticket = deps(c).db.get<{
+      id: string;
+      condoId: string;
+      photo: string;
+    }>(
+      "SELECT id, condo_id AS condoId, photo FROM tickets WHERE id = ? AND company_id = ?",
+      param(c, "id"),
+      session(c).companyId,
+    );
+    if (!ticket) throw new HttpError(404, "Ocorrência não encontrada.");
+    const input = await body<Record<string, unknown>>(c);
+    const f = ticketFields(c, input, ticket.condoId);
+    deps(c).db.run(
+      `UPDATE tickets SET unit_id = ?, title = ?, description = ?, photo = ?,
+       priority = ? WHERE id = ?`,
+      f.unitId,
+      f.title,
+      f.description,
+      nextPhoto(input.photo, ticket.photo),
+      f.priority,
+      ticket.id,
+    );
+    return c.json({ id: ticket.id });
   });
 
   app.post("/api/tickets/:id/status", async (c: Ctx) => {
@@ -308,15 +361,21 @@ export function communityRoutes(app: App): void {
       `SELECT v.id, v.unit_id AS unitId, u.label AS unitLabel, u.block, v.name,
        v.document, v.purpose, v.entered_at AS enteredAt, v.exited_at AS exitedAt
        FROM visitors v LEFT JOIN units u ON u.id = v.unit_id
-       WHERE v.condo_id = ? ORDER BY v.entered_at DESC LIMIT 200`,
+       WHERE v.condo_id = ? AND (v.exited_at = '' OR v.id IN
+       (SELECT id FROM visitors WHERE condo_id = ? ORDER BY entered_at DESC LIMIT 200))
+       ORDER BY v.entered_at DESC`,
+      condo.id,
       condo.id,
     );
     const packages = deps(c).db.all(
       `SELECT p.id, p.unit_id AS unitId, u.label AS unitLabel, u.block, p.description,
        p.carrier, p.received_by AS receivedBy, p.received_at AS receivedAt,
        p.delivered_at AS deliveredAt
-       FROM packages p JOIN units u ON u.id = p.unit_id
-       WHERE p.condo_id = ? ORDER BY p.received_at DESC LIMIT 200`,
+       FROM packages p LEFT JOIN units u ON u.id = p.unit_id
+       WHERE p.condo_id = ? AND (p.delivered_at = '' OR p.id IN
+       (SELECT id FROM packages WHERE condo_id = ? ORDER BY received_at DESC LIMIT 200))
+       ORDER BY p.received_at DESC`,
+      condo.id,
       condo.id,
     );
     return c.json({ visitors, packages });

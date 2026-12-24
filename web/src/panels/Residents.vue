@@ -1,112 +1,125 @@
 <script setup lang="ts">
-import { guarded } from "../guard";
-import { onMounted, ref, watch } from "vue";
+import { computed, ref } from "vue";
+import { Download } from "lucide-vue-next";
 import { api } from "../api";
-import Modal from "../components/Modal.vue";
-import PhotoField from "../components/PhotoField.vue";
+import ConfirmModal from "../components/ConfirmModal.vue";
 import Picker from "../components/Picker.vue";
 import { t } from "../i18n";
+import { downloadCsv } from "../lib/csv";
+import { digits, maskPhone, telHref } from "../lib/masks";
+import { unitName } from "../lib/units";
 import type { Resident, Unit } from "../types";
-import { fail, initials } from "../ui";
+import { fail, initials, toast } from "../ui";
+import ResidentModal from "./condos/ResidentModal.vue";
 
-const props = defineProps<{ condoId: string; units: Unit[] }>();
+const props = defineProps<{
+  condoId: string;
+  units: Unit[];
+  residents: Resident[];
+}>();
 const emit = defineEmits<{ changed: [] }>();
-const residents = ref<Resident[]>([]);
-const modal = ref(false);
-const editing = ref<Resident | null>(null);
-const form = ref<Record<string, string>>({});
+const editing = ref<{ resident: Resident | null } | null>(null);
+const removing = ref<Resident | null>(null);
+const search = ref("");
+const role = ref("all");
 
-async function load() {
-  if (!props.condoId) return;
-  try {
-    const data = await api<{ residents: Resident[] }>(
-      `/api/condos/${props.condoId}/units`,
-    );
-    residents.value = data.residents;
-  } catch (err) {
-    fail(err);
-  }
-}
-watch(() => props.condoId, load);
-onMounted(load);
-
-function unitName(unitId: string): string {
+const nameOf = (unitId: string) => {
   const unit = props.units.find((u) => u.id === unitId);
-  return unit ? `${unit.block ? unit.block + " · " : ""}${unit.label}` : "—";
+  return unit ? unitName(unit) : "—";
+};
+const filtered = computed(() => {
+  const term = search.value.trim().toLowerCase();
+  // Termo numérico também casa com telefone e documento sem a máscara.
+  const number = /^[\d ()./+-]+$/.test(term) ? digits(term) : "";
+  return props.residents.filter((r) => {
+    if (role.value !== "all" && r.role !== role.value) return false;
+    const text =
+      `${r.name} ${r.email} ${r.phone} ${r.document} ${nameOf(r.unitId)}`.toLowerCase();
+    if (text.includes(term)) return true;
+    return (
+      number !== "" &&
+      (digits(r.phone).includes(number) || digits(r.document).includes(number))
+    );
+  });
+});
+function exportCsv() {
+  downloadCsv(t("residents"), [
+    [t("residentName"), t("unit"), t("role"), t("phone"), t("email")],
+    ...filtered.value.map((r) => [
+      r.name,
+      nameOf(r.unitId),
+      t(r.role),
+      maskPhone(r.phone),
+      r.email,
+    ]),
+  ]);
 }
-function open(resident: Resident | null) {
-  editing.value = resident;
-  form.value = resident
-    ? { ...resident }
-    : {
-        name: "",
-        unitId: props.units[0]?.id ?? "",
-        role: "owner",
-        email: "",
-        phone: "",
-        document: "",
-        photo: "",
-      };
-  modal.value = true;
-}
-async function save() {
+async function remove() {
   try {
-    if (editing.value)
-      await api(`/api/residents/${editing.value.id}`, {
-        method: "PUT",
-        body: form.value,
-      });
-    else
-      await api(`/api/condos/${props.condoId}/residents`, {
-        method: "POST",
-        body: form.value,
-      });
-    modal.value = false;
+    await api(`/api/residents/${removing.value?.id}`, { method: "DELETE" });
+    toast(t("residentRemoved"));
     emit("changed");
-    await load();
   } catch (err) {
     fail(err);
   }
 }
-async function remove(resident: Resident) {
-  try {
-    await api(`/api/residents/${resident.id}`, { method: "DELETE" });
-    emit("changed");
-    await load();
-  } catch (err) {
-    fail(err);
-  }
-}
-const { busy: saveBusy, run: saveRun } = guarded(save);
 </script>
 <template>
   <div class="panel">
-    <div class="panel-pad" style="padding-bottom: 10px">
+    <div class="panel-pad panel-head">
       <div class="section-title">
         <h2>{{ t("residents") }}</h2>
         <span class="spacer" />
         <button
+          v-if="residents.length"
+          type="button"
+          class="btn ghost small"
+          @click="exportCsv"
+        >
+          <Download :size="13" aria-hidden="true" />CSV
+        </button>
+        <button
           type="button"
           class="btn primary small"
-          :disabled="units.length === 0"
-          @click="open(null)"
+          @click="editing = { resident: null }"
         >
           {{ t("newResident") }}
         </button>
       </div>
+      <div v-if="residents.length" class="toolbar">
+        <input
+          v-model="search"
+          class="search-input"
+          :placeholder="t('searchResidents')"
+          :aria-label="t('search')"
+        />
+        <div class="filter-picker">
+          <Picker
+            v-model="role"
+            :label="t('role')"
+            :options="[
+              { value: 'all', label: t('allRoles') },
+              { value: 'owner', label: t('owner') },
+              { value: 'tenant', label: t('tenant') },
+            ]"
+          />
+        </div>
+      </div>
     </div>
     <div v-if="residents.length === 0" class="empty">
       <p>{{ t("emptyResidents") }}</p>
-      <p style="margin-top: 12px">
+      <p class="empty-cta">
         <button
           type="button"
           class="btn primary"
-          :disabled="units.length === 0"
-          @click="open(null)"
+          @click="editing = { resident: null }"
         >
           {{ t("newResident") }}
         </button>
       </p>
+    </div>
+    <div v-else-if="filtered.length === 0" class="empty">
+      {{ t("noResults") }}
     </div>
     <div v-else class="table-wrap">
       <table>
@@ -120,10 +133,10 @@ const { busy: saveBusy, run: saveRun } = guarded(save);
           </tr>
         </thead>
         <tbody>
-          <tr v-for="resident in residents" :key="resident.id">
+          <tr v-for="resident in filtered" :key="resident.id">
             <td>
               <span class="row">
-                <span class="thumb round" style="width: 32px; height: 32px">
+                <span class="thumb round small">
                   <img
                     v-if="resident.photo"
                     :src="resident.photo"
@@ -134,17 +147,26 @@ const { busy: saveBusy, run: saveRun } = guarded(save);
                 <span class="cell-main">{{ resident.name }}</span>
               </span>
             </td>
-            <td>{{ unitName(resident.unitId) }}</td>
+            <td>{{ nameOf(resident.unitId) }}</td>
             <td>{{ t(resident.role) }}</td>
-            <td>{{ resident.phone || "—" }}</td>
-            <td class="num">
-              <button type="button" class="btn link" @click="open(resident)">
+            <td class="nowrap">
+              <a v-if="resident.phone" :href="telHref(resident.phone)">{{
+                maskPhone(resident.phone)
+              }}</a>
+              <template v-else>—</template>
+            </td>
+            <td class="num nowrap">
+              <button
+                type="button"
+                class="btn link"
+                @click="editing = { resident }"
+              >
                 {{ t("editResident") }}
               </button>
               <button
                 type="button"
                 class="btn link danger"
-                @click="remove(resident)"
+                @click="removing = resident"
               >
                 {{ t("delete") }}
               </button>
@@ -154,61 +176,23 @@ const { busy: saveBusy, run: saveRun } = guarded(save);
       </table>
     </div>
 
-    <Modal
-      v-if="modal"
-      :title="editing ? t('editResident') : t('newResident')"
-      @close="modal = false"
-    >
-      <form class="form" @submit.prevent="saveRun">
-        <label>
-          {{ t("photo") }}
-          <PhotoField v-model="form.photo" :name="form.name" round />
-        </label>
-        <label
-          >{{ t("residentName") }}<input v-model="form.name" required
-        /></label>
-        <div class="form-row">
-          <label>
-            {{ t("unit") }}
-            <Picker
-              v-model="form.unitId"
-              :label="t('unit')"
-              :options="
-                units.map((u) => ({
-                  value: u.id,
-                  label: `${u.block ? u.block + ' · ' : ''}${u.label}`,
-                }))
-              "
-            />
-          </label>
-          <label>
-            {{ t("role") }}
-            <Picker
-              v-model="form.role"
-              :label="t('role')"
-              :options="[
-                { value: 'owner', label: t('owner') },
-                { value: 'tenant', label: t('tenant') },
-              ]"
-            />
-          </label>
-        </div>
-        <div class="form-row">
-          <label
-            >{{ t("email") }}<input v-model="form.email" type="email"
-          /></label>
-          <label>{{ t("phone") }}<input v-model="form.phone" /></label>
-        </div>
-        <label>{{ t("document") }}<input v-model="form.document" /></label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = false">
-            {{ t("cancel") }}
-          </button>
-          <button type="submit" class="btn primary" :disabled="saveBusy">
-            {{ t("save") }}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <ResidentModal
+      v-if="editing"
+      :condo-id="condoId"
+      :units="units"
+      :resident="editing.resident"
+      @close="editing = null"
+      @saved="emit('changed')"
+      @unit-created="emit('changed')"
+    />
+    <ConfirmModal
+      v-if="removing"
+      :title="t('delete')"
+      :message="`${t('confirmDeleteResident')} ${removing.name}`"
+      :confirm-label="t('delete')"
+      :run="remove"
+      danger
+      @close="removing = null"
+    />
   </div>
 </template>

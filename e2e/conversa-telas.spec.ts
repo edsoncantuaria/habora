@@ -71,7 +71,7 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await page.getByRole("button", { name: "Cancelar" }).click();
 
   // Morador com foto aparece na lista.
-  await page.getByRole("button", { name: "Moradores" }).click();
+  await page.getByRole("tab", { name: "Moradores" }).click();
   await page.getByRole("button", { name: "Novo morador" }).first().click();
   await page.getByLabel("Nome do morador").fill("Lia Moura");
   await page.locator('[role="dialog"] input[type="file"]').setInputFiles(photo);
@@ -147,7 +147,7 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await page.getByRole("button", { name: "Cancelar ocorrência" }).click();
   await expect(page.getByText("Cancelar esta ocorrência?")).toBeVisible();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Cancelar ocorrência" })
     .click();
   await expect(page.getByText("Cancelada", { exact: true })).toBeVisible();
@@ -171,7 +171,7 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
   await expect(page.getByText("21/12/2099").first()).toBeVisible();
   await page.getByRole("button", { name: "Cancelar assembleia" }).click();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Cancelar assembleia" })
     .click();
   await expect(page.getByText("Cancelada", { exact: true })).toBeVisible();
@@ -181,7 +181,7 @@ test("telas conversam: dado criado no fluxo aparece em taxa, recibo, ocorrência
 
   // Portaria usa a unidade criada.
   await page.getByRole("button", { name: "Portaria" }).first().click();
-  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await page.getByRole("tab", { name: "Encomendas" }).click();
   await page
     .getByRole("button", { name: "Registrar encomenda" })
     .first()

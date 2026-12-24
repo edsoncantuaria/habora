@@ -21,6 +21,24 @@ import {
   todaySP,
 } from "./util.js";
 
+function entryFields(input: Record<string, unknown>) {
+  const entryDate = requireText(input.entryDate, "a data do lançamento", 10);
+  if (!isDate(entryDate))
+    throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
+  return {
+    kind: input.kind === "income" ? "income" : "expense",
+    category: optionalText(input.category, 80),
+    description: requireText(input.description, "a descrição do lançamento"),
+    amountCents: requireInt(
+      input.amountCents,
+      "o valor em centavos",
+      1,
+      1_000_000_000,
+    ),
+    entryDate,
+  };
+}
+
 export function accountRoutes(app: App): void {
   app.get("/api/dashboard", (c: Ctx) => {
     const db = deps(c).db;
@@ -47,16 +65,32 @@ export function accountRoutes(app: App): void {
          FROM fees WHERE company_id = ? AND status = 'open'`,
       companyId,
     ) ?? { total: 0, n: 0 };
-    const overdue =
-      db.get<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM fees WHERE company_id = ? AND status = 'open'
-         AND due_date < ?`,
+    // Por condomínio: cada aviso abre a lista de um condomínio por vez.
+    const byCondo = (table: string, pending: string, ...params: string[]) =>
+      db.all<{ condoId: string; condoName: string; count: number }>(
+        `SELECT c.id AS condoId, c.name AS condoName, COUNT(*) AS count
+         FROM ${table} t JOIN condos c ON c.id = t.condo_id
+         WHERE t.company_id = ? AND ${pending}
+         GROUP BY c.id ORDER BY count DESC, c.name`,
         companyId,
-        todaySP(),
-      )?.n ?? 0;
+        ...params,
+      );
+    const total = (rows: { count: number }[]) =>
+      rows.reduce((acc, row) => acc + row.count, 0);
+    const overdueByCondo = byCondo(
+      "fees",
+      "t.status = 'open' AND t.due_date < ?",
+      todaySP(),
+    );
+    const ticketsByCondo = byCondo(
+      "tickets",
+      "t.status NOT IN ('resolved', 'cancelled')",
+    );
+    const packagesByCondo = byCondo("packages", "t.delivered_at = ''");
+    const visitorsByCondo = byCondo("visitors", "t.exited_at = ''");
     const nextAssembly = db.get(
-      `SELECT a.id, a.title, a.held_on AS heldOn, c.name AS condoName
-       FROM assemblies a JOIN condos c ON c.id = a.condo_id
+      `SELECT a.id, a.title, a.held_on AS heldOn, c.id AS condoId,
+       c.name AS condoName FROM assemblies a JOIN condos c ON c.id = a.condo_id
        WHERE a.company_id = ? AND a.status IN ('scheduled', 'open') AND a.held_on >= ?
        ORDER BY a.held_on LIMIT 1`,
       companyId,
@@ -70,16 +104,14 @@ export function accountRoutes(app: App): void {
       ),
       openFeesCents: openFees.total,
       openFeesCount: openFees.n,
-      overdueCount: overdue,
-      ticketsOpen: count(
-        "SELECT COUNT(*) AS n FROM tickets WHERE company_id = ? AND status NOT IN ('resolved', 'cancelled')",
-      ),
-      packagesWaiting: count(
-        "SELECT COUNT(*) AS n FROM packages WHERE company_id = ? AND delivered_at = ''",
-      ),
-      visitorsInside: count(
-        "SELECT COUNT(*) AS n FROM visitors WHERE company_id = ? AND exited_at = ''",
-      ),
+      overdueCount: total(overdueByCondo),
+      overdueByCondo,
+      ticketsOpen: total(ticketsByCondo),
+      ticketsByCondo,
+      packagesWaiting: total(packagesByCondo),
+      packagesByCondo,
+      visitorsInside: total(visitorsByCondo),
+      visitorsByCondo,
       month,
       monthReceivedCents: received,
       monthExpensesCents: expenses,
@@ -100,11 +132,7 @@ export function accountRoutes(app: App): void {
 
   app.post("/api/condos/:id/ledger", async (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
-    const input = await body<Record<string, unknown>>(c);
-    const kind = input.kind === "income" ? "income" : "expense";
-    const entryDate = requireText(input.entryDate, "a data do lançamento", 10);
-    if (!isDate(entryDate))
-      throw new HttpError(400, "A data é no formato AAAA-MM-DD.");
+    const f = entryFields(await body<Record<string, unknown>>(c));
     const entryId = id("led");
     deps(c).db.run(
       `INSERT INTO ledger (id, company_id, condo_id, kind, category, description,
@@ -112,14 +140,35 @@ export function accountRoutes(app: App): void {
       entryId,
       session(c).companyId,
       condo.id,
-      kind,
-      optionalText(input.category, 80),
-      requireText(input.description, "a descrição do lançamento"),
-      requireInt(input.amountCents, "o valor em centavos", 1, 1_000_000_000),
-      entryDate,
+      f.kind,
+      f.category,
+      f.description,
+      f.amountCents,
+      f.entryDate,
       nowIso(),
     );
     return c.json({ id: entryId }, 201);
+  });
+
+  app.put("/api/ledger/:id", async (c: Ctx) => {
+    const entry = deps(c).db.get<{ id: string }>(
+      "SELECT id FROM ledger WHERE id = ? AND company_id = ?",
+      param(c, "id"),
+      session(c).companyId,
+    );
+    if (!entry) throw new HttpError(404, "Lançamento não encontrado.");
+    const f = entryFields(await body<Record<string, unknown>>(c));
+    deps(c).db.run(
+      `UPDATE ledger SET kind = ?, category = ?, description = ?,
+       amount_cents = ?, entry_date = ? WHERE id = ?`,
+      f.kind,
+      f.category,
+      f.description,
+      f.amountCents,
+      f.entryDate,
+      entry.id,
+    );
+    return c.json({ id: entry.id });
   });
 
   app.delete("/api/ledger/:id", (c: Ctx) => {

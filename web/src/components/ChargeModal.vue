@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { t } from "../i18n";
 import type { Charge } from "../types";
 import { fail, money, moneyInput, parseMoney, toast } from "../ui";
+import { methodLabel } from "../lib/labels";
+import { maskMoney } from "../lib/masks";
+import MaskInput from "./MaskInput.vue";
 import Modal from "./Modal.vue";
 import Picker from "./Picker.vue";
 
@@ -17,12 +20,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; done: [] }>();
 const provider = ref("pix");
-const amount = ref(moneyInput(props.maxCents));
+const amount = ref(maskMoney(moneyInput(props.maxCents)));
+const invalid = computed(() => {
+  const cents = parseMoney(amount.value);
+  return cents < 100 || cents > props.maxCents;
+});
 const installments = ref("1");
 const charge = ref<Charge | null>(null);
 const busy = ref(false);
 
 async function submit() {
+  if (busy.value || invalid.value) return;
   busy.value = true;
   try {
     charge.value = await props.create({
@@ -39,15 +47,19 @@ async function submit() {
 }
 async function copyCode() {
   if (!charge.value) return;
-  await navigator.clipboard.writeText(charge.value.pixCode);
-  toast(t("copied"));
+  try {
+    await navigator.clipboard.writeText(charge.value.pixCode);
+    toast(t("copied"));
+  } catch {
+    toast(t("copyFailed"), "error");
+  }
 }
 </script>
 <template>
   <Modal :title="title" @close="emit('close')">
     <form v-if="!charge" class="form" @submit.prevent="submit">
-      <label>
-        {{ t("provider") }}
+      <div class="field">
+        <span>{{ t("provider") }}</span>
         <Picker
           v-model="provider"
           :label="t('provider')"
@@ -57,14 +69,20 @@ async function copyCode() {
             { value: 'mercadopago', label: 'Mercado Pago' },
           ]"
         />
-      </label>
+      </div>
       <div class="form-row">
         <label>
           {{ t("amountNow") }}
-          <input v-model="amount" inputmode="decimal" required />
+          <MaskInput
+            v-model="amount"
+            :mask="maskMoney"
+            inputmode="decimal"
+            required
+            :aria-invalid="invalid ? 'true' : undefined"
+          />
         </label>
-        <label>
-          {{ t("installments") }}
+        <div class="field">
+          <span>{{ t("installments") }}</span>
           <Picker
             v-model="installments"
             :label="t('installments')"
@@ -75,14 +93,17 @@ async function copyCode() {
               }))
             "
           />
-        </label>
+        </div>
       </div>
+      <p v-if="invalid" class="field-error" role="alert">
+        {{ t("chargeRange") }} {{ money(maxCents) }}
+      </p>
       <p class="hint">{{ t("total") }}: {{ money(maxCents) }}</p>
       <div class="form-actions">
         <button type="button" class="btn ghost" @click="emit('close')">
           {{ t("cancel") }}
         </button>
-        <button type="submit" class="btn primary" :disabled="busy">
+        <button type="submit" class="btn primary" :disabled="busy || invalid">
           {{ t("createCharge") }}
         </button>
       </div>
@@ -90,7 +111,7 @@ async function copyCode() {
     <div v-else class="form">
       <p class="charge-value">
         {{ money(charge.amountCents) }} · {{ charge.installments }}x ·
-        {{ charge.provider }}
+        {{ methodLabel(charge.provider) }}
       </p>
       <template v-if="charge.pixCode">
         <label>

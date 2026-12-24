@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { guarded } from "../guard";
-import { onMounted, ref } from "vue";
+import { ref } from "vue";
 import { api } from "../api";
 import ChargeModal from "../components/ChargeModal.vue";
-import PhotoField from "../components/PhotoField.vue";
+import LoadState from "../components/LoadState.vue";
+import Tabs from "../components/Tabs.vue";
 import { t } from "../i18n";
+import { chargeStatusLabel, methodLabel } from "../lib/labels";
+import { maskPhone } from "../lib/masks";
+import { useResource } from "../lib/resource";
 import type { Charge, Me, Plan } from "../types";
-import { fail, money } from "../ui";
+import { money } from "../ui";
+import CompanyModal from "./plan/CompanyModal.vue";
 
-const props = defineProps<{ me: Me }>();
+defineProps<{ me: Me }>();
 const emit = defineEmits<{ changed: [] }>();
 const current = ref<Plan | null>(null);
 const plans = ref<Plan[]>([]);
@@ -16,33 +20,26 @@ const usage = ref({ condos: 0, units: 0 });
 const charges = ref<Charge[]>([]);
 const providers = ref({ pix: false, stripe: false, mercadopago: false });
 const chargingPlan = ref<Plan | null>(null);
-const companyForm = ref({
-  name: props.me.company.name,
-  logo: props.me.company.logo,
-  document: props.me.company.document,
-  phone: props.me.company.phone,
-  address: props.me.company.address,
-});
+const editingCompany = ref(false);
+const view = ref("plan");
 
-async function load() {
-  try {
-    const data = await api<{
+const { loading, ready, error, reload } = useResource(
+  () =>
+    api<{
       current: Plan;
       plans: Plan[];
       usage: typeof usage.value;
       charges: Charge[];
       providers: typeof providers.value;
-    }>("/api/plan");
+    }>("/api/plan"),
+  (data) => {
     current.value = data.current;
     plans.value = data.plans;
     usage.value = data.usage;
     charges.value = data.charges;
     providers.value = data.providers;
-  } catch (err) {
-    fail(err);
-  }
-}
-onMounted(load);
+  },
+);
 
 async function createPlanCharge(input: {
   provider: string;
@@ -55,109 +52,127 @@ async function createPlanCharge(input: {
   });
   return data.charge;
 }
-async function saveCompany() {
-  try {
-    await api("/api/company", { method: "PUT", body: companyForm.value });
-    emit("changed");
-  } catch (err) {
-    fail(err);
-  }
-}
-const { busy: saveCompanyBusy, run: saveCompanyRun } = guarded(saveCompany);
 </script>
 <template>
-  <div class="stack">
-    <div>
-      <div class="page-head">
-        <h1>{{ t("tabPlan") }}</h1>
-      </div>
-      <p v-if="current" class="hint" style="margin-bottom: 14px">
-        {{ t("currentPlan") }}: <strong>{{ current.name }}</strong> ·
-        {{ t("usage") }}: {{ usage.condos }} {{ t("of") }}
-        {{ current.maxCondos }} {{ t("condosLimit") }}, {{ usage.units }}
-        {{ t("of") }} {{ current.maxUnits }}
-        {{ t("unitsLimit") }}
-      </p>
-      <div class="plans-grid">
-        <div
-          v-for="plan in plans"
-          :key="plan.id"
-          class="plan-card"
-          :class="{ current: current?.id === plan.id }"
-        >
-          <h3>{{ plan.name }}</h3>
-          <p class="plan-price">
-            {{ money(plan.priceCents) }}<span>{{ t("perMonth") }}</span>
-          </p>
-          <p class="hint">
-            {{ plan.maxCondos }} {{ t("condosLimit") }} · {{ plan.maxUnits }}
+  <div>
+    <div class="page-head">
+      <h1>{{ t("tabPlan") }}</h1>
+      <span class="spacer" />
+      <button
+        v-if="view === 'company'"
+        type="button"
+        class="btn primary"
+        @click="editingCompany = true"
+      >
+        {{ t("editCompany") }}
+      </button>
+    </div>
+    <Tabs
+      v-model="view"
+      :label="t('tabPlan')"
+      :items="[
+        { value: 'plan', label: t('tabPlan') },
+        { value: 'company', label: t('myCompany') },
+      ]"
+    />
+    <LoadState
+      v-if="view === 'plan'"
+      :ready="ready"
+      :loading="loading"
+      :error="error"
+      @retry="reload"
+    >
+      <div class="stack">
+        <div>
+          <p v-if="current" class="hint plan-usage">
+            {{ t("currentPlan") }}: <strong>{{ current.name }}</strong> ·
+            {{ t("usage") }}: {{ usage.condos }} {{ t("of") }}
+            {{ current.maxCondos }} {{ t("condosLimit") }}, {{ usage.units }}
+            {{ t("of") }} {{ current.maxUnits }}
             {{ t("unitsLimit") }}
           </p>
-          <p style="margin-top: 14px">
-            <button
-              type="button"
-              class="btn primary"
-              @click="chargingPlan = plan"
+          <div class="plans-grid">
+            <div
+              v-for="plan in plans"
+              :key="plan.id"
+              class="plan-card"
+              :class="{ current: current?.id === plan.id }"
             >
-              {{ t("subscribe") }}
-            </button>
+              <h3>{{ plan.name }}</h3>
+              <p class="plan-price">
+                {{ money(plan.priceCents) }}<span>{{ t("perMonth") }}</span>
+              </p>
+              <p class="hint">
+                {{ plan.maxCondos }} {{ t("condosLimit") }} ·
+                {{ plan.maxUnits }}
+                {{ t("unitsLimit") }}
+              </p>
+              <p class="plan-action">
+                <button
+                  type="button"
+                  class="btn primary"
+                  @click="chargingPlan = plan"
+                >
+                  {{ t("subscribe") }}
+                </button>
+              </p>
+            </div>
+          </div>
+          <p class="hint plan-providers">
+            Pix: {{ providers.pix ? "ok" : t("providersOff") }} · Stripe:
+            {{ providers.stripe ? "ok" : t("providersOff") }} · Mercado Pago:
+            {{ providers.mercadopago ? "ok" : t("providersOff") }}
+          </p>
+        </div>
+
+        <div v-if="charges.length" class="panel panel-pad history">
+          <h2>{{ t("chargesHistory") }}</h2>
+          <p v-for="charge in charges" :key="charge.id">
+            <strong>{{ money(charge.amountCents) }}</strong>
+            <span class="hint">
+              · {{ methodLabel(charge.provider) }} · {{ charge.installments }}x
+              ·
+              {{ chargeStatusLabel(charge.status) }}
+            </span>
           </p>
         </div>
       </div>
-      <p class="hint" style="margin-top: 10px">
-        Pix: {{ providers.pix ? "ok" : t("providersOff") }} · Stripe:
-        {{ providers.stripe ? "ok" : t("providersOff") }} · Mercado Pago:
-        {{ providers.mercadopago ? "ok" : t("providersOff") }}
-      </p>
-    </div>
+    </LoadState>
 
-    <div v-if="charges.length" class="panel panel-pad">
-      <h2>{{ t("chargesHistory") }}</h2>
-      <p v-for="charge in charges" :key="charge.id" style="margin-top: 8px">
-        <strong>{{ money(charge.amountCents) }}</strong>
-        <span class="hint">
-          · {{ charge.provider }} · {{ charge.installments }}x ·
-          {{ charge.status }}
+    <div v-else class="panel panel-pad">
+      <div class="row">
+        <span class="thumb">
+          <img
+            v-if="me.company.logo"
+            :src="me.company.logo"
+            :alt="me.company.name"
+          />
         </span>
-      </p>
+        <h2>{{ me.company.name }}</h2>
+      </div>
+      <dl class="kv report-kv">
+        <dt>{{ t("document") }}</dt>
+        <dd>{{ me.company.document || "—" }}</dd>
+        <dt>{{ t("phone") }}</dt>
+        <dd>{{ maskPhone(me.company.phone) || "—" }}</dd>
+        <dt>{{ t("address") }}</dt>
+        <dd>{{ me.company.address || "—" }}</dd>
+      </dl>
     </div>
 
-    <div class="panel panel-pad">
-      <h2>{{ t("myCompany") }}</h2>
-      <form
-        class="form"
-        style="margin-top: 14px; max-width: 560px"
-        @submit.prevent="saveCompanyRun"
-      >
-        <label>
-          {{ t("logo") }}
-          <PhotoField v-model="companyForm.logo" :name="companyForm.name" />
-        </label>
-        <label
-          >{{ t("companyName") }}<input v-model="companyForm.name" required
-        /></label>
-        <div class="form-row">
-          <label
-            >{{ t("document") }}<input v-model="companyForm.document"
-          /></label>
-          <label>{{ t("phone") }}<input v-model="companyForm.phone" /></label>
-        </div>
-        <label>{{ t("address") }}<input v-model="companyForm.address" /></label>
-        <div class="form-actions">
-          <button type="submit" class="btn primary" :disabled="saveCompanyBusy">
-            {{ t("saveCompany") }}
-          </button>
-        </div>
-      </form>
-    </div>
-
+    <CompanyModal
+      v-if="editingCompany"
+      :company="me.company"
+      @close="editingCompany = false"
+      @saved="emit('changed')"
+    />
     <ChargeModal
       v-if="chargingPlan"
       :title="t('planChargeTitle')"
       :max-cents="chargingPlan.priceCents"
       :create="createPlanCharge"
       @close="chargingPlan = null"
-      @done="load"
+      @done="reload"
     />
   </div>
 </template>

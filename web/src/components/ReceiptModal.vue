@@ -2,7 +2,8 @@
 import { onMounted, ref } from "vue";
 import { api } from "../api";
 import { t } from "../i18n";
-import { fail, isoToBr, money } from "../ui";
+import { competenceToBr, fail, isoToBr, money } from "../ui";
+import { methodLabel } from "../lib/labels";
 import Modal from "./Modal.vue";
 
 interface Receipt {
@@ -35,7 +36,8 @@ onMounted(async () => {
 </script>
 <template>
   <Modal :title="t('receiptTitle')" @close="emit('close')">
-    <div v-if="receipt" class="receipt">
+    <p v-if="!receipt" class="hint">{{ t("loading") }}</p>
+    <div v-if="receipt" class="receipt printable">
       <p class="receipt-value">{{ money(receipt.amountCents) }}</p>
       <dl class="kv">
         <dt>{{ t("tabCondos") }}</dt>
@@ -53,9 +55,9 @@ onMounted(async () => {
         <dt>{{ t("receiptPayer") }}</dt>
         <dd>{{ receipt.payerName || "—" }}</dd>
         <dt>{{ t("receiptCompetence") }}</dt>
-        <dd>{{ receipt.competence }}</dd>
+        <dd>{{ competenceToBr(receipt.competence) }}</dd>
         <dt>{{ t("receiptMethod") }}</dt>
-        <dd>{{ receipt.method }}</dd>
+        <dd>{{ methodLabel(receipt.method) }}</dd>
         <dt>{{ t("receiptDate") }}</dt>
         <dd>{{ isoToBr(receipt.paidAt) }}</dd>
         <dt>{{ t("receiptBalance") }}</dt>

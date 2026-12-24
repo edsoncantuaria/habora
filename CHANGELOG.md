@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Menus and selects open inside the visible area (no more clipping in tables or behind the mobile bar); Escape closes only the top layer; modals trap and restore focus.
+- Empty selects offer a direct "new unit" action on top of the current form and select the created item.
+- Tabs for dues/delinquency, visitors/packages, monthly report/entries and plan/company; unit history; search, status filters, CSV export and printable minutes and monthly report.
+- Edit tickets, ledger entries and the agenda of scheduled assemblies; confirmations for every destructive or irreversible action.
+- Masks and validation for phone, CPF/CNPJ, money, rates and dates.
+- Loading, error and retry states; network failures no longer sign the user out; stale responses from a previous condo or month are discarded.
+- Home and side panel notices (overdue dues, open tickets, waiting packages, visitors inside) are listed per condo and open exactly what they count; the next assembly opens its condo; the gate header button registers what the active tab shows; phones are masked everywhere.
+- Fixes: removing a photo now removes it; units whose dues were all cancelled can be deleted; impossible dates are rejected.
+
 ## 1.2.0 — 2026-12-20
 
 - New identity: night-blue ink with cobalt only on the primary action, Sora + Manrope, pill controls, separation by value without shadows, status by shape and color.

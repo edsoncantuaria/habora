@@ -1,33 +1,26 @@
 <script setup lang="ts">
-import { guarded } from "../guard";
 import { computed, onMounted, ref, watch } from "vue";
 import { api } from "../api";
-import Modal from "../components/Modal.vue";
-import PhotoField from "../components/PhotoField.vue";
+import ConfirmModal from "../components/ConfirmModal.vue";
+import LoadState from "../components/LoadState.vue";
+import Tabs from "../components/Tabs.vue";
 import { t } from "../i18n";
-import { START_KEY } from "../ui";
-import type { Condo, Unit } from "../types";
+import { useResource } from "../lib/resource";
+import { fetchUnits } from "../lib/units";
 import { vTip } from "../tooltip";
+import type { Condo, Resident, Unit } from "../types";
+import { START_KEY, bpToPct, fail, initials, ppmToPct, toast } from "../ui";
 import Residents from "./Residents.vue";
-import {
-  bpToPct,
-  fail,
-  initials,
-  parsePctToPpm,
-  pctToBp,
-  ppmToPct,
-} from "../ui";
+import CondoModal from "./condos/CondoModal.vue";
+import UnitsTab from "./condos/UnitsTab.vue";
 
 const props = defineProps<{ condos: Condo[]; selectedId: string }>();
-const emit = defineEmits<{ changed: []; select: [string] }>();
+const emit = defineEmits<{ changed: []; select: [string]; plans: [] }>();
 const units = ref<Unit[]>([]);
-const search = ref("");
-const modal = ref<"" | "condo" | "unit" | "delete" | "delete-unit">("");
-const detailTab = ref<"units" | "residents">("units");
-const pendingUnit = ref<Unit | null>(null);
-const editingCondo = ref<Condo | null>(null);
-const editingUnit = ref<Unit | null>(null);
-const form = ref<Record<string, string>>({});
+const residents = ref<Resident[]>([]);
+const detailTab = ref("units");
+const editing = ref<{ condo: Condo | null; name?: string } | null>(null);
+const removing = ref(false);
 
 const selected = computed(
   () => props.condos.find((c) => c.id === props.selectedId) ?? null,
@@ -35,177 +28,84 @@ const selected = computed(
 const fractionSum = computed(() =>
   units.value.reduce((acc, u) => acc + u.fractionPpm, 0),
 );
-const filteredUnits = computed(() =>
-  units.value.filter((u) =>
-    `${u.block} ${u.label}`.toLowerCase().includes(search.value.toLowerCase()),
-  ),
-);
 
-async function loadDetail() {
-  if (!props.selectedId) {
-    units.value = [];
-    return;
-  }
-  try {
-    const data = await api<{ units: Unit[] }>(
-      `/api/condos/${props.selectedId}/units`,
-    );
+const { loading, ready, error, reload } = useResource(
+  async () =>
+    props.selectedId
+      ? fetchUnits(props.selectedId)
+      : { units: [], residents: [] },
+  (data) => {
     units.value = data.units;
-  } catch (err) {
-    fail(err);
-  }
-}
-watch(() => props.selectedId, loadDetail);
+    residents.value = data.residents;
+  },
+);
+watch(
+  () => props.selectedId,
+  () => {
+    ready.value = false;
+    void reload();
+  },
+);
 onMounted(() => {
-  void loadDetail();
   const starter = sessionStorage.getItem(START_KEY);
   if (starter === null) return;
   sessionStorage.removeItem(START_KEY);
-  openCondo(null);
-  form.value.name = starter;
+  editing.value = { condo: null, name: starter };
 });
 
-function openCondo(condo: Condo | null) {
-  editingCondo.value = condo;
-  form.value = condo
-    ? {
-        name: condo.name,
-        address: condo.address,
-        document: condo.document,
-        photo: condo.photo,
-        dueDay: String(condo.dueDay),
-        finePct: bpToPct(condo.fineBp),
-        interestPct: bpToPct(condo.interestBp),
-      }
-    : {
-        name: "",
-        address: "",
-        document: "",
-        photo: "",
-        dueDay: "10",
-        finePct: "2",
-        interestPct: "1",
-      };
-  modal.value = "condo";
+function onSaved(id: string) {
+  if (!editing.value?.condo) emit("select", id);
+  emit("changed");
 }
-async function saveCondo() {
-  try {
-    const body = {
-      name: form.value.name,
-      address: form.value.address,
-      document: form.value.document,
-      photo: form.value.photo,
-      dueDay: Number(form.value.dueDay),
-      fineBp: pctToBp(form.value.finePct),
-      interestBp: pctToBp(form.value.interestPct),
-    };
-    if (editingCondo.value) {
-      await api(`/api/condos/${editingCondo.value.id}`, {
-        method: "PUT",
-        body,
-      });
-    } else {
-      const data = await api<{ condo: Condo }>("/api/condos", {
-        method: "POST",
-        body,
-      });
-      emit("select", data.condo.id);
-    }
-    modal.value = "";
-    emit("changed");
-    await loadDetail();
-  } catch (err) {
-    fail(err);
-  }
+function onDetailChanged() {
+  emit("changed");
+  void reload();
 }
-async function deleteCondo() {
-  if (!selected.value) return;
+async function remove() {
   try {
-    await api(`/api/condos/${selected.value.id}`, { method: "DELETE" });
-    modal.value = "";
+    await api(`/api/condos/${props.selectedId}`, { method: "DELETE" });
+    toast(t("condoRemoved"));
     emit("select", "");
     emit("changed");
   } catch (err) {
     fail(err);
   }
 }
-function openUnit(unit: Unit | null) {
-  editingUnit.value = unit;
-  form.value = unit
-    ? {
-        label: unit.label,
-        block: unit.block,
-        fractionPct: ppmToPct(unit.fractionPpm),
-      }
-    : { label: "", block: "", fractionPct: "" };
-  modal.value = "unit";
-}
-async function saveUnit() {
-  if (!selected.value) return;
-  try {
-    const body = {
-      label: form.value.label,
-      block: form.value.block,
-      fractionPpm: parsePctToPpm(form.value.fractionPct),
-    };
-    if (editingUnit.value)
-      await api(`/api/units/${editingUnit.value.id}`, { method: "PUT", body });
-    else
-      await api(`/api/condos/${selected.value.id}/units`, {
-        method: "POST",
-        body,
-      });
-    modal.value = "";
-    emit("changed");
-    await loadDetail();
-  } catch (err) {
-    fail(err);
-  }
-}
-function askDeleteUnit(unit: Unit) {
-  pendingUnit.value = unit;
-  modal.value = "delete-unit";
-}
-async function doDeleteUnit() {
-  if (!pendingUnit.value) return;
-  try {
-    await api(`/api/units/${pendingUnit.value.id}`, { method: "DELETE" });
-    modal.value = "";
-    pendingUnit.value = null;
-    emit("changed");
-    await loadDetail();
-  } catch (err) {
-    fail(err);
-  }
-}
-const { busy: saveCondoBusy, run: saveCondoRun } = guarded(saveCondo);
-const { busy: saveUnitBusy, run: saveUnitRun } = guarded(saveUnit);
 </script>
 <template>
   <div>
     <div class="page-head">
       <h1>{{ t("tabCondos") }}</h1>
       <span class="spacer" />
-      <button type="button" class="btn primary" @click="openCondo(null)">
+      <button
+        type="button"
+        class="btn primary"
+        @click="editing = { condo: null }"
+      >
         {{ t("newCondo") }}
       </button>
     </div>
-    <div class="split">
+    <div v-if="condos.length === 0" class="panel empty">
+      <p>{{ t("noCondoYet") }}</p>
+      <p class="empty-cta">
+        <button
+          type="button"
+          class="btn primary"
+          @click="editing = { condo: null }"
+        >
+          {{ t("newCondo") }}
+        </button>
+      </p>
+    </div>
+    <div v-else class="split">
       <div class="panel">
-        <div v-if="condos.length === 0" class="empty">
-          <p>{{ t("noCondoYet") }}</p>
-          <p style="margin-top: 12px">
-            <button type="button" class="btn primary" @click="openCondo(null)">
-              {{ t("newCondo") }}
-            </button>
-          </p>
-        </div>
         <button
           v-for="condo in condos"
           :key="condo.id"
           type="button"
           class="list-item"
           :class="{ selected: condo.id === selectedId }"
+          :aria-current="condo.id === selectedId ? 'true' : undefined"
           @click="emit('select', condo.id)"
         >
           <span class="thumb">
@@ -229,20 +129,20 @@ const { busy: saveUnitBusy, run: saveUnitRun } = guarded(saveUnit);
             :src="selected.photo"
             :alt="selected.name"
           />
-          <div class="section-title" style="margin-top: 12px">
+          <div class="section-title detail-title">
             <h2>{{ selected.name }}</h2>
             <span class="spacer" />
             <button
               type="button"
               class="btn ghost small"
-              @click="openCondo(selected)"
+              @click="editing = { condo: selected }"
             >
               {{ t("editCondo") }}
             </button>
             <button
               type="button"
               class="btn link danger"
-              @click="modal = 'delete'"
+              @click="removing = true"
             >
               {{ t("delete") }}
             </button>
@@ -260,7 +160,7 @@ const { busy: saveUnitBusy, run: saveUnitRun } = guarded(saveUnit);
               {{ bpToPct(selected.interestBp) }}%
             </dd>
             <dt>{{ t("fractionSum") }}</dt>
-            <dd v-if="fractionSum !== 1000000">
+            <dd v-if="ready && fractionSum !== 1000000">
               <button
                 type="button"
                 class="exception-chip"
@@ -271,205 +171,62 @@ const { busy: saveUnitBusy, run: saveUnitRun } = guarded(saveUnit);
                 {{ ppmToPct(fractionSum) }}%
               </button>
             </dd>
-            <dd v-else>{{ ppmToPct(fractionSum) }}%</dd>
+            <dd v-else>{{ ready ? `${ppmToPct(fractionSum)}%` : "—" }}</dd>
           </dl>
         </div>
 
-        <div class="detail-tabs">
-          <button
-            type="button"
-            class="tab"
-            :class="{ active: detailTab === 'units' }"
-            @click="detailTab = 'units'"
+        <div>
+          <Tabs
+            v-model="detailTab"
+            :label="selected.name"
+            :items="[
+              { value: 'units', label: t('units') },
+              { value: 'residents', label: t('residents') },
+            ]"
+          />
+          <LoadState
+            :ready="ready"
+            :loading="loading"
+            :error="error"
+            @retry="reload"
           >
-            {{ t("units") }}
-          </button>
-          <button
-            type="button"
-            class="tab"
-            :class="{ active: detailTab === 'residents' }"
-            @click="detailTab = 'residents'"
-          >
-            {{ t("residents") }}
-          </button>
+            <UnitsTab
+              v-if="detailTab === 'units'"
+              :key="selected.id"
+              :condo-id="selected.id"
+              :units="units"
+              :residents="residents"
+              @changed="onDetailChanged"
+            />
+            <Residents
+              v-else
+              :key="selected.id"
+              :condo-id="selected.id"
+              :units="units"
+              :residents="residents"
+              @changed="onDetailChanged"
+            />
+          </LoadState>
         </div>
-
-        <div v-if="detailTab === 'units'" class="panel">
-          <div class="panel-pad" style="padding-bottom: 10px">
-            <div class="section-title">
-              <h2>{{ t("units") }}</h2>
-              <span class="spacer" />
-              <input
-                v-model="search"
-                class="search-input"
-                :placeholder="t('search')"
-                :aria-label="t('search')"
-              />
-              <button
-                type="button"
-                class="btn ghost small"
-                @click="openUnit(null)"
-              >
-                {{ t("newUnit") }}
-              </button>
-            </div>
-          </div>
-          <div v-if="units.length === 0" class="empty">
-            <p>{{ t("emptyUnits") }}</p>
-            <p style="margin-top: 12px">
-              <button type="button" class="btn primary" @click="openUnit(null)">
-                {{ t("newUnit") }}
-              </button>
-            </p>
-          </div>
-          <div v-else class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ t("unit") }}</th>
-                  <th>{{ t("block") }}</th>
-                  <th class="num">{{ t("fraction") }}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="unit in filteredUnits" :key="unit.id">
-                  <td class="cell-main">{{ unit.label }}</td>
-                  <td>{{ unit.block || "—" }}</td>
-                  <td class="num">{{ ppmToPct(unit.fractionPpm) }}%</td>
-                  <td class="num">
-                    <button
-                      type="button"
-                      class="btn link"
-                      @click="openUnit(unit)"
-                    >
-                      {{ t("editUnit") }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn link danger"
-                      @click="askDeleteUnit(unit)"
-                    >
-                      {{ t("delete") }}
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <Residents
-          v-if="detailTab === 'residents'"
-          :condo-id="selected.id"
-          :units="units"
-          @changed="emit('changed')"
-        />
-      </div>
-      <div v-else class="panel empty">
-        <p>{{ t("noCondoYet") }}</p>
-        <p style="margin-top: 12px">
-          <button type="button" class="btn primary" @click="openCondo(null)">
-            {{ t("newCondo") }}
-          </button>
-        </p>
       </div>
     </div>
 
-    <Modal
-      v-if="modal === 'condo'"
-      :title="editingCondo ? t('editCondo') : t('newCondo')"
-      @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="saveCondoRun">
-        <label
-          >{{ t("photo") }}<PhotoField v-model="form.photo" :name="form.name"
-        /></label>
-        <label
-          >{{ t("condoName") }}<input v-model="form.name" required
-        /></label>
-        <label>{{ t("address") }}<input v-model="form.address" /></label>
-        <div class="form-row">
-          <label>{{ t("document") }}<input v-model="form.document" /></label>
-          <label
-            >{{ t("dueDay")
-            }}<input v-model="form.dueDay" inputmode="numeric" required
-          /></label>
-        </div>
-        <div class="form-row">
-          <label
-            >{{ t("finePct")
-            }}<input v-model="form.finePct" inputmode="decimal" required
-          /></label>
-          <label
-            >{{ t("interestPct")
-            }}<input v-model="form.interestPct" inputmode="decimal" required
-          /></label>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button type="submit" class="btn primary" :disabled="saveCondoBusy">
-            {{ t("save") }}
-          </button>
-        </div>
-      </form>
-    </Modal>
-
-    <Modal
-      v-if="modal === 'unit'"
-      :title="editingUnit ? t('editUnit') : t('newUnit')"
-      @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="saveUnitRun">
-        <div class="form-row">
-          <label
-            >{{ t("unitLabel") }}<input v-model="form.label" required
-          /></label>
-          <label>{{ t("block") }}<input v-model="form.block" /></label>
-        </div>
-        <label
-          >{{ t("fractionPct")
-          }}<input v-model="form.fractionPct" inputmode="decimal" required
-        /></label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button type="submit" class="btn primary" :disabled="saveUnitBusy">
-            {{ t("save") }}
-          </button>
-        </div>
-      </form>
-    </Modal>
-
-    <Modal v-if="modal === 'delete'" :title="t('delete')" @close="modal = ''">
-      <p>{{ t("confirmDeleteCondo") }}</p>
-      <div class="form-actions" style="margin-top: 16px">
-        <button type="button" class="btn ghost" @click="modal = ''">
-          {{ t("cancel") }}
-        </button>
-        <button type="button" class="btn primary" @click="deleteCondo">
-          {{ t("delete") }}
-        </button>
-      </div>
-    </Modal>
-
-    <Modal
-      v-if="modal === 'delete-unit'"
+    <CondoModal
+      v-if="editing"
+      :condo="editing.condo"
+      :initial-name="editing.name"
+      @close="editing = null"
+      @saved="onSaved"
+      @plans="emit('plans')"
+    />
+    <ConfirmModal
+      v-if="removing && selected"
       :title="t('delete')"
-      @close="modal = ''"
-    >
-      <p>{{ t("confirmDeleteUnit") }}</p>
-      <div class="form-actions" style="margin-top: 16px">
-        <button type="button" class="btn ghost" @click="modal = ''">
-          {{ t("cancel") }}
-        </button>
-        <button type="button" class="btn primary" @click="doDeleteUnit">
-          {{ t("delete") }}
-        </button>
-      </div>
-    </Modal>
+      :message="`${selected.name}: ${t('confirmDeleteCondo')}`"
+      :confirm-label="t('delete')"
+      :run="remove"
+      danger
+      @close="removing = false"
+    />
   </div>
 </template>

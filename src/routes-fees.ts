@@ -64,6 +64,19 @@ function decorate(c: Ctx, fee: FeeRow) {
   };
 }
 
+/** Responsável pela unidade: proprietário primeiro, depois inquilino. */
+function contactOf(c: Ctx, unitId: string) {
+  const resident = deps(c).db.get<{ name: string; phone: string }>(
+    `SELECT name, phone FROM residents WHERE unit_id = ?
+     ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, created_at LIMIT 1`,
+    unitId,
+  );
+  return {
+    contactName: resident?.name ?? "",
+    contactPhone: resident?.phone ?? "",
+  };
+}
+
 export function feeRoutes(app: App): void {
   app.get("/api/condos/:id/fees", (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
@@ -256,11 +269,6 @@ export function feeRoutes(app: App): void {
     if (!receipt) throw new HttpError(404, "Recebimento não encontrado.");
     const fee = decorate(c, getFee(c, receipt.feeId));
     const condo = getCondo(c, fee.condoId);
-    const payer = deps(c).db.get<{ name: string }>(
-      `SELECT name FROM residents WHERE unit_id = ?
-       ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, created_at LIMIT 1`,
-      fee.unitId,
-    );
     return c.json({
       receipt: {
         ...receipt,
@@ -269,7 +277,7 @@ export function feeRoutes(app: App): void {
         unitLabel: fee.unitLabel,
         block: fee.block,
         competence: fee.competence,
-        payerName: payer?.name ?? "",
+        payerName: contactOf(c, fee.unitId).contactName,
         feeTotalCents: fee.totalCents,
         feePaidCents: fee.paidCents,
         feeRemainingCents: fee.remainingCents,
@@ -290,8 +298,11 @@ export function feeRoutes(app: App): void {
     const byUnit = new Map<
       string,
       {
+        unitId: string;
         unitLabel: string;
         block: string;
+        contactName: string;
+        contactPhone: string;
         fees: number;
         totalCents: number;
         oldestDue: string;
@@ -299,6 +310,8 @@ export function feeRoutes(app: App): void {
     >();
     for (const fee of overdue) {
       const entry = byUnit.get(fee.unitId) ?? {
+        unitId: fee.unitId,
+        ...contactOf(c, fee.unitId),
         unitLabel: fee.unitLabel,
         block: fee.block,
         fees: 0,

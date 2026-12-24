@@ -1,142 +1,192 @@
 <script setup lang="ts">
-import { guarded } from "../guard";
-import { onMounted, ref, watch } from "vue";
+import { computed, ref } from "vue";
+import { Download } from "lucide-vue-next";
 import { api } from "../api";
-import Modal from "../components/Modal.vue";
+import LoadState from "../components/LoadState.vue";
 import Picker from "../components/Picker.vue";
-import RowMenu from "../components/RowMenu.vue";
+import Tabs from "../components/Tabs.vue";
+import { guarded } from "../guard";
 import { t } from "../i18n";
-import type { Unit } from "../types";
-import { dateTime, fail } from "../ui";
+import { downloadCsv } from "../lib/csv";
+import { useResource } from "../lib/resource";
+import { fetchUnits, unitName } from "../lib/units";
+import type { Resident, Unit } from "../types";
+import { dateTime, fail, toast } from "../ui";
+import PackageModal from "./gate/PackageModal.vue";
+import PackageTable from "./gate/PackageTable.vue";
+import VisitorModal from "./gate/VisitorModal.vue";
+import VisitorTable from "./gate/VisitorTable.vue";
+import type { Pkg, Visitor } from "./gate/types";
 
-interface Visitor {
-  id: string;
-  unitLabel: string | null;
-  block: string | null;
-  name: string;
-  document: string;
-  purpose: string;
-  enteredAt: string;
-  exitedAt: string;
-}
-interface Pkg {
-  id: string;
-  unitLabel: string;
-  block: string;
-  description: string;
-  carrier: string;
-  receivedBy: string;
-  receivedAt: string;
-  deliveredAt: string;
-}
-const props = defineProps<{ condoId: string }>();
+const props = defineProps<{ condoId: string; startView?: string }>();
+/** Vindo de um aviso: abre a aba contada, só com o que está pendente. */
+const asked = ["visitors", "packages"].includes(props.startView ?? "")
+  ? props.startView
+  : "";
 const visitors = ref<Visitor[]>([]);
 const packages = ref<Pkg[]>([]);
 const units = ref<Unit[]>([]);
+const residents = ref<Resident[]>([]);
 const modal = ref<"" | "visitor" | "package">("");
-const visitorForm = ref({ name: "", document: "", purpose: "", unitId: "" });
-const packageForm = ref({
-  description: "",
-  carrier: "",
-  receivedBy: "",
-  unitId: "",
+const view = ref(asked || "visitors");
+const search = ref("");
+const state = ref(asked ? "pending" : "all");
+
+const { loading, ready, error, reload } = useResource(
+  () =>
+    Promise.all([
+      api<{ visitors: Visitor[]; packages: Pkg[] }>(
+        `/api/condos/${props.condoId}/gate`,
+      ),
+      fetchUnits(props.condoId),
+    ]),
+  ([gate, detail]) => {
+    visitors.value = gate.visitors;
+    packages.value = gate.packages;
+    units.value = detail.units;
+    residents.value = detail.residents;
+  },
+);
+
+function matches(text: (string | null)[], done: boolean): boolean {
+  if (state.value !== "all" && done !== (state.value === "done")) return false;
+  const term = search.value.trim().toLowerCase();
+  return text.join(" ").toLowerCase().includes(term);
+}
+const visitorRows = computed(() =>
+  visitors.value.filter((v) =>
+    matches(
+      [v.name, v.document, v.purpose, v.block, v.unitLabel],
+      Boolean(v.exitedAt),
+    ),
+  ),
+);
+const packageRows = computed(() =>
+  packages.value.filter((p) =>
+    matches(
+      [p.description, p.carrier, p.receivedBy, p.block, p.unitLabel],
+      Boolean(p.deliveredAt),
+    ),
+  ),
+);
+const stateOptions = computed(() => {
+  const isVisitor = view.value === "visitors";
+  return [
+    { value: "all", label: t("allStatuses") },
+    { value: "pending", label: t(isVisitor ? "inside" : "waiting") },
+    { value: "done", label: t(isVisitor ? "exitedAt" : "delivered") },
+  ];
 });
 
-async function load() {
-  if (!props.condoId) return;
-  try {
-    const data = await api<{ visitors: Visitor[]; packages: Pkg[] }>(
-      `/api/condos/${props.condoId}/gate`,
-    );
-    visitors.value = data.visitors;
-    packages.value = data.packages;
-    const detail = await api<{ units: Unit[] }>(
-      `/api/condos/${props.condoId}/units`,
-    );
-    units.value = detail.units;
-    if (!packageForm.value.unitId)
-      packageForm.value.unitId = units.value[0]?.id ?? "";
-  } catch (err) {
-    fail(err);
-  }
-}
-watch(() => props.condoId, load);
-onMounted(load);
-
-async function createVisitor() {
-  try {
-    await api(`/api/condos/${props.condoId}/visitors`, {
-      method: "POST",
-      body: { ...visitorForm.value, unitId: visitorForm.value.unitId || null },
-    });
-    modal.value = "";
-    visitorForm.value = { name: "", document: "", purpose: "", unitId: "" };
-    await load();
-  } catch (err) {
-    fail(err);
-  }
-}
-async function createPackage() {
-  try {
-    await api(`/api/condos/${props.condoId}/packages`, {
-      method: "POST",
-      body: packageForm.value,
-    });
-    modal.value = "";
-    packageForm.value = {
-      ...packageForm.value,
-      description: "",
-      carrier: "",
-      receivedBy: "",
-    };
-    await load();
-  } catch (err) {
-    fail(err);
-  }
-}
-async function act(path: string) {
+const { busy, run: act } = guarded(async (path: string, message: string) => {
   try {
     await api(path, { method: "POST" });
-    await load();
+    toast(message);
+    await reload();
   } catch (err) {
     fail(err);
   }
+});
+function onSaved(tab: string) {
+  view.value = tab;
+  search.value = "";
+  state.value = "all";
+  void reload();
 }
-const unitOptions = () =>
-  units.value.map((u) => ({
-    value: u.id,
-    label: `${u.block ? u.block + " · " : ""}${u.label}`,
-  }));
-const { busy: createVisitorBusy, run: createVisitorRun } =
-  guarded(createVisitor);
-const { busy: createPackageBusy, run: createPackageRun } =
-  guarded(createPackage);
+const place = (row: { block: string | null; unitLabel: string | null }) =>
+  row.unitLabel ? unitName({ block: row.block, label: row.unitLabel }) : "";
+function exportCsv() {
+  if (view.value === "visitors")
+    downloadCsv(t("visitors"), [
+      [
+        t("visitorName"),
+        t("visitorDocument"),
+        t("unit"),
+        t("purpose"),
+        t("enteredAt"),
+        t("exitedAt"),
+      ],
+      ...visitorRows.value.map((v) => [
+        v.name,
+        v.document,
+        place(v),
+        v.purpose,
+        dateTime(v.enteredAt),
+        v.exitedAt ? dateTime(v.exitedAt) : "",
+      ]),
+    ]);
+  else
+    downloadCsv(t("packages"), [
+      [
+        t("packageDescription"),
+        t("unit"),
+        t("carrier"),
+        t("receivedBy"),
+        t("receivedAt"),
+        t("deliveredAt"),
+      ],
+      ...packageRows.value.map((p) => [
+        p.description,
+        place(p),
+        p.carrier,
+        p.receivedBy,
+        dateTime(p.receivedAt),
+        p.deliveredAt ? dateTime(p.deliveredAt) : "",
+      ]),
+    ]);
+}
 </script>
 <template>
   <div>
     <div class="page-head">
       <h1>{{ t("tabGate") }}</h1>
       <span class="spacer" />
-      <RowMenu
-        :label="t('registerEntry')"
-        button-class="btn primary"
-        :items="[
-          { label: t('newVisitor'), run: () => (modal = 'visitor') },
-          { label: t('newPackage'), run: () => (modal = 'package') },
-        ]"
-      />
+      <button
+        type="button"
+        class="btn primary"
+        @click="modal = view === 'visitors' ? 'visitor' : 'package'"
+      >
+        {{ t(view === "visitors" ? "newVisitor" : "newPackage") }}
+      </button>
     </div>
-    <div class="stack">
-      <div class="panel">
-        <div class="panel-pad" style="padding-bottom: 10px">
-          <div class="section-title">
-            <h2>{{ t("visitors") }}</h2>
-            <span class="spacer" />
-          </div>
+    <Tabs
+      v-model="view"
+      :label="t('tabGate')"
+      :items="[
+        { value: 'visitors', label: t('visitors') },
+        { value: 'packages', label: t('packages') },
+      ]"
+      @update:model-value="state = 'all'"
+    />
+    <LoadState :ready="ready" :loading="loading" :error="error" @retry="reload">
+      <div class="toolbar">
+        <input
+          v-model="search"
+          class="search-input"
+          :placeholder="t('search')"
+          :aria-label="t('search')"
+        />
+        <div class="filter-picker">
+          <Picker
+            v-model="state"
+            :label="t('status')"
+            :options="stateOptions"
+          />
         </div>
+        <span class="spacer" />
+        <button
+          v-if="view === 'visitors' ? visitorRows.length : packageRows.length"
+          type="button"
+          class="btn ghost small"
+          @click="exportCsv"
+        >
+          <Download :size="13" aria-hidden="true" />CSV
+        </button>
+      </div>
+      <div v-if="view === 'visitors'" class="panel">
         <div v-if="visitors.length === 0" class="empty">
           <p>{{ t("emptyVisitors") }}</p>
-          <p style="margin-top: 12px">
+          <p class="empty-cta">
             <button
               type="button"
               class="btn primary"
@@ -146,209 +196,60 @@ const { busy: createPackageBusy, run: createPackageRun } =
             </button>
           </p>
         </div>
-        <div v-else class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ t("visitorName") }}</th>
-                <th>{{ t("unit") }}</th>
-                <th>{{ t("purpose") }}</th>
-                <th>{{ t("enteredAt") }}</th>
-                <th>{{ t("status") }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="visitor in visitors" :key="visitor.id">
-                <td class="cell-main">
-                  {{ visitor.name }}
-                  <span v-if="visitor.document" class="cell-sub"
-                    >· {{ visitor.document }}</span
-                  >
-                </td>
-                <td>
-                  {{
-                    visitor.unitLabel
-                      ? `${visitor.block ? visitor.block + " · " : ""}${visitor.unitLabel}`
-                      : "—"
-                  }}
-                </td>
-                <td>{{ visitor.purpose || "—" }}</td>
-                <td>{{ dateTime(visitor.enteredAt) }}</td>
-                <td>
-                  <span
-                    class="chip"
-                    :class="visitor.exitedAt ? 'ok' : 'accent'"
-                  >
-                    <span class="dot" />{{
-                      visitor.exitedAt
-                        ? dateTime(visitor.exitedAt)
-                        : t("inside")
-                    }}
-                  </span>
-                </td>
-                <td class="num">
-                  <button
-                    v-if="!visitor.exitedAt"
-                    type="button"
-                    class="btn link"
-                    @click="act(`/api/visitors/${visitor.id}/exit`)"
-                  >
-                    {{ t("registerExit") }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div v-else-if="!visitorRows.length" class="empty">
+          {{ t("noResults") }}
         </div>
+        <VisitorTable
+          v-else
+          :rows="visitorRows"
+          :busy="busy"
+          @exit="(v) => act(`/api/visitors/${v.id}/exit`, t('exitSaved'))"
+        />
       </div>
-
-      <div class="panel">
-        <div class="panel-pad" style="padding-bottom: 10px">
-          <div class="section-title">
-            <h2>{{ t("packages") }}</h2>
-            <span class="spacer" />
-          </div>
-        </div>
+      <div v-else class="panel">
         <div v-if="packages.length === 0" class="empty">
           <p>{{ t("emptyPackages") }}</p>
-          <p style="margin-top: 12px">
+          <p class="empty-cta">
             <button
               type="button"
               class="btn primary"
-              :disabled="units.length === 0"
               @click="modal = 'package'"
             >
               {{ t("newPackage") }}
             </button>
           </p>
         </div>
-        <div v-else class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ t("packageDescription") }}</th>
-                <th>{{ t("unit") }}</th>
-                <th>{{ t("carrier") }}</th>
-                <th>{{ t("receivedAt") }}</th>
-                <th>{{ t("status") }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="pkg in packages" :key="pkg.id">
-                <td class="cell-main">
-                  {{ pkg.description }}
-                  <span v-if="pkg.receivedBy" class="cell-sub"
-                    >· {{ pkg.receivedBy }}</span
-                  >
-                </td>
-                <td>
-                  {{ pkg.block ? pkg.block + " · " : "" }}{{ pkg.unitLabel }}
-                </td>
-                <td>{{ pkg.carrier || "—" }}</td>
-                <td>{{ dateTime(pkg.receivedAt) }}</td>
-                <td>
-                  <span class="chip" :class="pkg.deliveredAt ? 'ok' : 'warn'">
-                    <span class="dot" />{{
-                      pkg.deliveredAt ? t("delivered") : t("waiting")
-                    }}
-                  </span>
-                </td>
-                <td class="num">
-                  <button
-                    v-if="!pkg.deliveredAt"
-                    type="button"
-                    class="btn link"
-                    @click="act(`/api/packages/${pkg.id}/deliver`)"
-                  >
-                    {{ t("deliver") }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div v-else-if="!packageRows.length" class="empty">
+          {{ t("noResults") }}
         </div>
+        <PackageTable
+          v-else
+          :rows="packageRows"
+          :busy="busy"
+          @deliver="
+            (p) => act(`/api/packages/${p.id}/deliver`, t('deliverySaved'))
+          "
+        />
       </div>
-    </div>
+    </LoadState>
 
-    <Modal
+    <VisitorModal
       v-if="modal === 'visitor'"
-      :title="t('newVisitor')"
+      :condo-id="condoId"
+      :units="units"
+      :residents="residents"
       @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="createVisitorRun">
-        <label
-          >{{ t("visitorName") }}<input v-model="visitorForm.name" required
-        /></label>
-        <div class="form-row">
-          <label
-            >{{ t("document") }}<input v-model="visitorForm.document"
-          /></label>
-          <label>
-            {{ t("unit") }}
-            <Picker
-              v-model="visitorForm.unitId"
-              :label="t('unit')"
-              :options="[{ value: '', label: '—' }, ...unitOptions()]"
-            />
-          </label>
-        </div>
-        <label>{{ t("purpose") }}<input v-model="visitorForm.purpose" /></label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button
-            type="submit"
-            class="btn primary"
-            :disabled="createVisitorBusy"
-          >
-            {{ t("save") }}
-          </button>
-        </div>
-      </form>
-    </Modal>
-
-    <Modal
+      @saved="onSaved('visitors')"
+      @unit-created="reload"
+    />
+    <PackageModal
       v-if="modal === 'package'"
-      :title="t('newPackage')"
+      :condo-id="condoId"
+      :units="units"
+      :residents="residents"
       @close="modal = ''"
-    >
-      <form class="form" @submit.prevent="createPackageRun">
-        <label
-          >{{ t("packageDescription")
-          }}<input v-model="packageForm.description" required
-        /></label>
-        <div class="form-row">
-          <label>
-            {{ t("unit") }}
-            <Picker
-              v-model="packageForm.unitId"
-              :label="t('unit')"
-              :options="unitOptions()"
-            />
-          </label>
-          <label
-            >{{ t("carrier") }}<input v-model="packageForm.carrier"
-          /></label>
-        </div>
-        <label
-          >{{ t("receivedBy") }}<input v-model="packageForm.receivedBy"
-        /></label>
-        <div class="form-actions">
-          <button type="button" class="btn ghost" @click="modal = ''">
-            {{ t("cancel") }}
-          </button>
-          <button
-            type="submit"
-            class="btn primary"
-            :disabled="createPackageBusy"
-          >
-            {{ t("save") }}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      @saved="onSaved('packages')"
+      @unit-created="reload"
+    />
   </div>
 </template>

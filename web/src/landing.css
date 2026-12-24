@@ -73,7 +73,7 @@
   transform: translateY(40%);
   transition:
     opacity 420ms ease,
-    transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transform 520ms var(--ease);
 }
 .rotor-word.on {
   opacity: 1;
@@ -246,7 +246,7 @@
   height: 100%;
   background: var(--cobalt);
   transform-origin: left;
-  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 700ms var(--ease);
 }
 .proof-table {
   margin-top: 14px;
@@ -368,7 +368,7 @@
   border-radius: 8px 8px 3px 3px;
   transform-origin: bottom;
   transform: scaleY(0.05);
-  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 700ms var(--ease);
 }
 .viz-bars span:nth-child(odd) {
   background: var(--cobalt);
@@ -397,7 +397,7 @@
   background: var(--cobalt);
   transform-origin: left;
   transform: scaleX(0);
-  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 900ms var(--ease);
 }
 .act.seen .viz-fill.half {
   transform: scaleX(0.5);
@@ -410,7 +410,7 @@
   height: 100%;
   transform-origin: left;
   transform: scaleX(0);
-  transition: transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 800ms var(--ease);
 }
 .viz-vote .v-yes {
   flex: 62;

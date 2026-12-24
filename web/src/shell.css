@@ -23,7 +23,7 @@
   grid-template-columns: 68px 224px minmax(0, 1fr);
   min-height: 100vh;
   /* Exceção registrada: a largura da coluna é o próprio layout mudando (REFACAO-NOTAS) */
-  transition: grid-template-columns 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: grid-template-columns 240ms var(--ease);
 }
 .shell.side-collapsed {
   grid-template-columns: 68px 64px minmax(0, 1fr);
@@ -141,15 +141,15 @@
   max-width: 150px;
   overflow: hidden;
   transition:
-    max-width 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    max-width 240ms var(--ease),
     opacity 160ms ease,
-    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transform 240ms var(--ease);
 }
 .side-toggle {
   flex: none;
 }
 .side-toggle svg {
-  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 240ms var(--ease);
 }
 .side-scroll {
   flex: 1;
@@ -200,16 +200,16 @@
 .condo-card,
 .condo-card-photo {
   transition:
-    padding 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    gap 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding 240ms var(--ease),
+    gap 240ms var(--ease),
     background-color 240ms ease;
 }
 .condo-card > span:last-child {
   max-width: 150px;
   transition:
-    max-width 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    max-width 240ms var(--ease),
     opacity 160ms ease,
-    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transform 240ms var(--ease);
 }
 .condo-card strong {
   display: block;
@@ -256,9 +256,9 @@
   overflow: hidden;
   white-space: nowrap;
   transition:
-    height 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    margin 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    padding 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 240ms var(--ease),
+    margin 240ms var(--ease),
+    padding 240ms var(--ease),
     background-color 240ms ease;
 }
 .nav-group-label span {
@@ -279,8 +279,8 @@
   border-radius: 999px;
   transition:
     background 140ms ease,
-    padding 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    gap 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    padding 240ms var(--ease),
+    gap 240ms var(--ease);
 }
 .nav-item:hover {
   background: #d4deeb;
@@ -307,9 +307,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   transition:
-    max-width 240ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 10ms),
+    max-width 240ms var(--ease) calc(var(--i, 0) * 10ms),
     opacity 180ms ease calc(var(--i, 0) * 10ms),
-    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 10ms);
+    transform 240ms var(--ease) calc(var(--i, 0) * 10ms);
 }
 .widget-label {
   white-space: normal;
@@ -322,7 +322,7 @@
   border-radius: 16px;
   background: #d9e2ee;
   transition:
-    padding 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding 240ms var(--ease),
     background-color 240ms ease;
 }
 .widget-row {
@@ -338,8 +338,8 @@
   min-height: 30px;
   transition:
     background 140ms ease,
-    padding 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    gap 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    padding 240ms var(--ease),
+    gap 240ms var(--ease);
 }
 .widget-row:hover {
   background: #cdd8e6;
@@ -361,7 +361,7 @@
   transform: none;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.widget-assembly small {
+.widget-row small {
   display: block;
   color: var(--muted);
   font-size: 12px;
@@ -389,14 +389,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.menu-up,
-.lang-menu-up {
-  top: auto;
-  bottom: calc(100% + 4px);
-  right: auto;
-  left: 0;
-}
-
 /* Painel recolhido: coluna de ícones de 64px */
 .side-collapsed .side-head {
   justify-content: center;
@@ -484,7 +476,7 @@
 
 /* Ícones assentam em sequência curta ao recolher/expandir */
 .settling .nav-item svg {
-  animation: icon-settle 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: icon-settle 320ms var(--ease) both;
   animation-delay: calc(var(--i, 0) * 18ms);
 }
 @keyframes icon-settle {
@@ -518,7 +510,8 @@
 .mobile-bar,
 .mobile-condo,
 .bottom-bar,
-.more-sheet {
+.more-sheet,
+.more-backdrop {
   display: none;
 }
 @media (min-width: 721px) {
@@ -604,7 +597,14 @@
     border-radius: 0 0 3px 3px;
     background: var(--cobalt-light);
   }
+  .more-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 48;
+  }
   .more-sheet {
+    animation: rise-in 220ms var(--ease) backwards;
     position: fixed;
     bottom: 60px;
     left: 8px;

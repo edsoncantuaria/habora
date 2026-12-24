@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { Check, ChevronDown } from "lucide-vue-next";
 import { vTip } from "../tooltip";
+import { useDropdown } from "../lib/dropdown";
 import flagBr from "../assets/flags/br.svg";
 import flagUs from "../assets/flags/us.svg";
 import flagEs from "../assets/flags/es.svg";
 
-const props = defineProps<{ value: string; label: string; up?: boolean }>();
+const props = defineProps<{ value: string; label: string }>();
 const emit = defineEmits<{ change: [value: string] }>();
 
 const options = [
@@ -14,36 +15,21 @@ const options = [
   { value: "en", code: "EN", name: "English (United States)", flag: flagUs },
   { value: "es", code: "ES", name: "Español (España)", flag: flagEs },
 ];
-const open = ref(false);
-const rootEl = ref<HTMLElement | null>(null);
+const { open, anchor, menu, close } = useDropdown("end");
 const current = computed(
   () => options.find((o) => o.value === props.value) ?? options[0],
 );
 
-function closeOutside(e: MouseEvent) {
-  if (rootEl.value && !rootEl.value.contains(e.target as Node))
-    open.value = false;
-}
-function onKey(e: KeyboardEvent) {
-  if (e.key === "Escape") open.value = false;
-}
-onMounted(() => {
-  document.addEventListener("mousedown", closeOutside);
-  document.addEventListener("keydown", onKey);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener("mousedown", closeOutside);
-  document.removeEventListener("keydown", onKey);
-});
 function pick(value: string) {
   emit("change", value);
-  open.value = false;
+  close(true);
 }
 </script>
 
 <template>
-  <div ref="rootEl" class="lang-picker">
+  <div class="lang-picker">
     <button
+      ref="anchor"
       type="button"
       class="lang-btn"
       :aria-label="`${label}: ${current.name}`"
@@ -56,34 +42,36 @@ function pick(value: string) {
       <span>{{ current.code }}</span>
       <ChevronDown :size="13" aria-hidden="true" class="lang-chev" />
     </button>
-    <div
-      v-if="open"
-      class="lang-menu"
-      :class="{ 'lang-menu-up': up }"
-      role="listbox"
-      :aria-label="label"
-    >
-      <button
-        v-for="o in options"
-        :key="o.value"
-        type="button"
-        role="option"
-        :aria-selected="o.value === value"
-        :aria-label="o.name"
-        v-tip="o.name"
-        class="lang-opt"
-        :class="{ active: o.value === value }"
-        @click="pick(o.value)"
+    <Teleport to="body">
+      <div
+        v-if="open"
+        ref="menu"
+        class="lang-menu floating"
+        role="listbox"
+        :aria-label="label"
       >
-        <img class="lang-flag" :src="o.flag" alt="" aria-hidden="true" />
-        <span>{{ o.code }}</span>
-        <Check
-          v-if="o.value === value"
-          :size="13"
-          aria-hidden="true"
-          class="lang-check"
-        />
-      </button>
-    </div>
+        <button
+          v-for="o in options"
+          :key="o.value"
+          type="button"
+          role="option"
+          :aria-selected="o.value === value"
+          :aria-label="o.name"
+          v-tip="o.name"
+          class="lang-opt"
+          :class="{ active: o.value === value }"
+          @click="pick(o.value)"
+        >
+          <img class="lang-flag" :src="o.flag" alt="" aria-hidden="true" />
+          <span>{{ o.code }}</span>
+          <Check
+            v-if="o.value === value"
+            :size="13"
+            aria-hidden="true"
+            class="lang-check"
+          />
+        </button>
+      </div>
+    </Teleport>
   </div>
 </template>

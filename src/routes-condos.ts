@@ -4,6 +4,7 @@ import {
   deps,
   getCondo,
   getUnit,
+  nextPhoto,
   optionalText,
   param,
   requireInt,
@@ -93,14 +94,15 @@ export function condoRoutes(app: App): void {
 
   app.put("/api/condos/:id", async (c: Ctx) => {
     const condo = getCondo(c, param(c, "id"));
-    const f = condoFields(await body<CondoInput>(c));
+    const input = await body<CondoInput>(c);
+    const f = condoFields(input);
     deps(c).db.run(
       `UPDATE condos SET name = ?, address = ?, document = ?, photo = ?, due_day = ?,
        fine_bp = ?, interest_bp = ? WHERE id = ?`,
       f.name,
       f.address,
       f.document,
-      f.photo || condo.photo,
+      nextPhoto(input.photo, condo.photo),
       f.dueDay,
       f.fineBp,
       f.interestBp,
@@ -223,7 +225,7 @@ export function condoRoutes(app: App): void {
   app.delete("/api/units/:id", (c: Ctx) => {
     const unit = getUnit(c, param(c, "id"));
     const fees = deps(c).db.get<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM fees WHERE unit_id = ?",
+      "SELECT COUNT(*) AS n FROM fees WHERE unit_id = ? AND status != 'cancelled'",
       unit.id,
     );
     if ((fees?.n ?? 0) > 0)
@@ -233,6 +235,14 @@ export function condoRoutes(app: App): void {
       );
     const db = deps(c).db;
     db.tx(() => {
+      // Sobram só taxas canceladas (sem recebimento) e votos ainda sem ata.
+      db.run("DELETE FROM fees WHERE unit_id = ?", unit.id);
+      db.run(
+        `DELETE FROM votes WHERE unit_id = ? AND item_id IN
+         (SELECT ai.id FROM agenda_items ai JOIN assemblies a
+          ON a.id = ai.assembly_id WHERE a.status != 'closed')`,
+        unit.id,
+      );
       db.run("DELETE FROM residents WHERE unit_id = ?", unit.id);
       db.run("DELETE FROM units WHERE id = ?", unit.id);
     });
@@ -297,7 +307,7 @@ export function condoRoutes(app: App): void {
       optionalText(input.email, 200),
       optionalText(input.phone, 40),
       optionalText(input.document, 40),
-      checkPhoto(input.photo) || current.photo,
+      nextPhoto(input.photo, current.photo),
       current.id,
     );
     const resident = deps(c).db.get(

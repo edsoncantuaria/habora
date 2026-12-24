@@ -1,26 +1,25 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type Component } from "vue";
-import {
-  Building2,
-  CalendarCheck,
-  ChevronsLeft,
-  Ellipsis,
-  House,
-  Landmark,
-  Plus,
-  ReceiptText,
-  ShieldCheck,
-  Wallet,
-  Wrench,
-} from "lucide-vue-next";
-import { CHANGED_EVENT, api } from "./api";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { CalendarCheck, ChevronsLeft, Plus } from "lucide-vue-next";
+import { ApiError, CHANGED_EVENT, UNAUTHORIZED_EVENT, api } from "./api";
 import Auth from "./Auth.vue";
 import Landing from "./Landing.vue";
+import LoadState from "./components/LoadState.vue";
 import Logo from "./components/Logo.vue";
 import Picker from "./components/Picker.vue";
 import AccountMenu from "./components/AccountMenu.vue";
 import LanguagePicker from "./components/LanguagePicker.vue";
+import Toast from "./components/Toast.vue";
 import Tooltip from "./components/Tooltip.vue";
+import BottomNav from "./components/BottomNav.vue";
+import { GROUPS, ICONS, tabLabel } from "./lib/nav";
+import {
+  NOTICE_TARGET,
+  notices,
+  type NoticeCounts,
+  type NoticeKind,
+} from "./lib/notices";
+import CondoModal from "./panels/condos/CondoModal.vue";
 import { localeState, setLocale, t, type Locale } from "./i18n";
 import Accounts from "./panels/Accounts.vue";
 import Assemblies from "./panels/Assemblies.vue";
@@ -32,16 +31,23 @@ import Plan from "./panels/Plan.vue";
 import Tickets from "./panels/Tickets.vue";
 import type { Condo, Me } from "./types";
 import { vTip } from "./tooltip";
-import { START_KEY, initials, isoToBr, toastState } from "./ui";
+import { START_KEY, fail, initials, isoToBr, toast } from "./ui";
 
 const me = ref<Me | null>(null);
-const view = ref<"landing" | "auth" | "app">("landing");
+const view = ref<"boot" | "offline" | "landing" | "auth" | "app">("boot");
 const authMode = ref<"login" | "register" | "forgot" | "reset">("login");
 const resetToken = ref("");
 const tab = ref("home");
 const condos = ref<Condo[]>([]);
 const selectedCondoId = ref(localStorage.getItem("habora-condo") ?? "");
-const moreOpen = ref(false);
+const addingCondo = ref(false);
+/** Recorte pedido por um aviso; a visita remonta a tela mesmo já estando nela. */
+const entry = ref("");
+const visit = ref(0);
+const condosReady = ref(false);
+const condosError = ref("");
+/** Muda quando um cadastro feito pelo casco precisa recarregar a tela atual. */
+const version = ref(0);
 
 const SIDE_KEY = "habora-side-collapsed";
 const collapsed = ref(localStorage.getItem(SIDE_KEY) === "1");
@@ -57,50 +63,27 @@ function toggleSide() {
 /** Tooltip só com o painel recolhido: expandido, o rótulo já está visível. */
 const tipIf = (text: string) => (collapsed.value ? text : "");
 
-interface Dash {
-  overdueCount: number;
-  ticketsOpen: number;
-  packagesWaiting: number;
-  visitorsInside: number;
-  nextAssembly: { title: string; heldOn: string; condoName: string } | null;
+interface Dash extends NoticeCounts {
+  condos: number;
+  nextAssembly: {
+    title: string;
+    heldOn: string;
+    condoId: string;
+    condoName: string;
+  } | null;
 }
 const dash = ref<Dash | null>(null);
+let dashTurn = 0;
 async function loadDash() {
+  const turn = ++dashTurn;
   try {
-    dash.value = await api<Dash>("/api/dashboard");
+    const data = await api<Dash>("/api/dashboard");
+    if (turn === dashTurn) dash.value = data;
   } catch {
-    dash.value = null;
+    // o contador do menu fica como estava; cada tela mostra o próprio erro
   }
 }
 
-const ICONS: Record<string, Component> = {
-  home: House,
-  condos: Building2,
-  fees: ReceiptText,
-  assemblies: CalendarCheck,
-  tickets: Wrench,
-  gate: ShieldCheck,
-  accounts: Landmark,
-  plan: Wallet,
-};
-const GROUPS = [
-  { label: "navOperation", keys: ["home", "fees", "tickets", "gate"] },
-  { label: "navCommunity", keys: ["condos", "assemblies"] },
-  { label: "navFinance", keys: ["accounts", "plan"] },
-] as const;
-const tabLabel = (key: string) =>
-  t(
-    {
-      home: "tabHome",
-      condos: "tabCondos",
-      fees: "tabFees",
-      assemblies: "tabAssemblies",
-      tickets: "tabTickets",
-      gate: "tabGate",
-      accounts: "tabAccounts",
-      plan: "tabPlan",
-    }[key] ?? key,
-  );
 const needsCondo = computed(() =>
   ["fees", "assemblies", "tickets", "gate", "accounts"].includes(tab.value),
 );
@@ -109,10 +92,19 @@ const selectedCondo = computed(() =>
 );
 
 async function loadCondos() {
-  const data = await api<{ condos: Condo[] }>("/api/condos");
-  condos.value = data.condos;
-  if (!condos.value.some((c) => c.id === selectedCondoId.value))
-    selectedCondoId.value = condos.value[0]?.id ?? "";
+  try {
+    const data = await api<{ condos: Condo[] }>("/api/condos");
+    condos.value = data.condos;
+    condosReady.value = true;
+    condosError.value = "";
+    if (!condos.value.some((c) => c.id === selectedCondoId.value))
+      selectedCondoId.value = condos.value[0]?.id ?? "";
+  } catch (err) {
+    // Sem lista não dá para dizer que não há condomínio: a tela pede nova tentativa.
+    if (!condosReady.value)
+      condosError.value = err instanceof Error ? err.message : String(err);
+    else fail(err);
+  }
 }
 async function enterApp(payload: Me) {
   me.value = payload;
@@ -122,24 +114,85 @@ async function enterApp(payload: Me) {
   await loadDash();
 }
 async function refreshMe() {
-  me.value = await api<Me>("/api/me");
+  try {
+    me.value = await api<Me>("/api/me");
+  } catch (err) {
+    fail(err);
+    return;
+  }
   await loadCondos();
   await loadDash();
 }
 function selectCondo(id: string) {
   selectedCondoId.value = id;
+  entry.value = "";
   localStorage.setItem("habora-condo", id);
 }
-function go(key: string) {
+function go(key: string, view = "") {
+  entry.value = view;
+  if (view) visit.value += 1;
   tab.value = key;
-  moreOpen.value = false;
   void loadDash();
 }
-async function logout() {
-  await api("/api/auth/logout", { method: "POST" });
+/** Abre, no condomínio do aviso, a lista que ele contou. */
+function openNotice(kind: NoticeKind, condoId: string) {
+  selectCondo(condoId);
+  go(NOTICE_TARGET[kind].tab, NOTICE_TARGET[kind].view);
+}
+function openAssembly(condoId: string) {
+  selectCondo(condoId);
+  go("assemblies");
+}
+const sideNotices = computed(() =>
+  dash.value ? notices(dash.value, ["tickets", "overdue"]) : [],
+);
+function noticeName(label: string, condoName: string) {
+  return (dash.value?.condos ?? 0) > 1
+    ? `${t(label)} · ${condoName}`
+    : t(label);
+}
+async function onCondoCreated(id: string) {
+  await loadCondos();
+  selectCondo(id);
+  version.value += 1;
+  await loadDash();
+}
+function seePlans() {
+  addingCondo.value = false;
+  go("plan");
+}
+function leave(target: "landing" | "auth") {
   me.value = null;
-  view.value = "landing";
+  view.value = target;
   tab.value = "home";
+  condos.value = [];
+  condosReady.value = false;
+  dash.value = null;
+  addingCondo.value = false;
+}
+async function logout() {
+  try {
+    await api("/api/auth/logout", { method: "POST" });
+    leave("landing");
+  } catch (err) {
+    fail(err);
+  }
+}
+function onUnauthorized() {
+  if (view.value !== "app") return;
+  authMode.value = "login";
+  leave("auth");
+  toast(t("sessionExpired"), "warn");
+}
+// Falha de rede ou do servidor não é sessão expirada: oferece tentar de novo.
+async function boot() {
+  view.value = "boot";
+  try {
+    await enterApp(await api<Me>("/api/me"));
+  } catch (err) {
+    view.value =
+      err instanceof ApiError && err.status === 401 ? "landing" : "offline";
+  }
 }
 let dashTimer = 0;
 function scheduleDash() {
@@ -150,10 +203,13 @@ function scheduleDash() {
 }
 onBeforeUnmount(() => {
   window.removeEventListener(CHANGED_EVENT, scheduleDash);
+  window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   window.clearTimeout(settleTimer);
+  window.clearTimeout(dashTimer);
 });
 onMounted(async () => {
   window.addEventListener(CHANGED_EVENT, scheduleDash);
+  window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   const params = new URLSearchParams(location.search);
   const reset = params.get("reset");
   if (reset) {
@@ -162,16 +218,21 @@ onMounted(async () => {
     view.value = "auth";
     return;
   }
-  try {
-    await enterApp(await api<Me>("/api/me"));
-  } catch {
-    view.value = "landing";
-  }
+  await boot();
 });
 </script>
 <template>
+  <div v-if="view === 'boot'" class="boot" aria-live="polite">
+    {{ t("loading") }}
+  </div>
+  <div v-else-if="view === 'offline'" class="boot" role="alert">
+    <p>{{ t("networkError") }}</p>
+    <button type="button" class="btn primary" @click="boot">
+      {{ t("retry") }}
+    </button>
+  </div>
   <Landing
-    v-if="view === 'landing'"
+    v-else-if="view === 'landing'"
     @register="
       authMode = 'register';
       view = 'auth';
@@ -215,7 +276,7 @@ onMounted(async () => {
           class="rail-add"
           :aria-label="t('goCondos')"
           v-tip="t('goCondos')"
-          @click="go('condos')"
+          @click="addingCondo = true"
         >
           <Plus :size="18" aria-hidden="true" />
         </button>
@@ -294,26 +355,19 @@ onMounted(async () => {
             <span>{{ t("sidebarToday") }}</span>
           </p>
           <button
-            v-if="dash.ticketsOpen"
+            v-for="row in sideNotices"
+            :key="`${row.kind}-${row.condoId}`"
             type="button"
             class="widget-row"
-            :aria-label="t('dashTickets')"
-            v-tip="tipIf(t('dashTickets'))"
-            @click="go('tickets')"
+            :aria-label="noticeName(row.label, row.condoName)"
+            v-tip="tipIf(noticeName(row.label, row.condoName))"
+            @click="openNotice(row.kind, row.condoId)"
           >
-            <span class="dot" />
-            <span class="widget-label">{{ t("dashTickets") }}</span>
-          </button>
-          <button
-            v-if="dash.overdueCount"
-            type="button"
-            class="widget-row"
-            :aria-label="t('dashOverdue')"
-            v-tip="tipIf(t('dashOverdue'))"
-            @click="go('fees')"
-          >
-            <span class="dot error" />
-            <span class="widget-label">{{ t("dashOverdue") }}</span>
+            <span class="dot" :class="row.dot" />
+            <span class="widget-label">
+              {{ t(row.label) }}
+              <small v-if="dash.condos > 1">{{ row.condoName }}</small>
+            </span>
           </button>
           <button
             v-if="dash.nextAssembly"
@@ -321,7 +375,7 @@ onMounted(async () => {
             class="widget-row widget-assembly"
             :aria-label="`${dash.nextAssembly.title} · ${isoToBr(dash.nextAssembly.heldOn)}`"
             v-tip="tipIf(dash.nextAssembly.title)"
-            @click="go('assemblies')"
+            @click="openAssembly(dash.nextAssembly.condoId)"
           >
             <CalendarCheck :size="15" aria-hidden="true" />
             <span class="widget-label">
@@ -333,7 +387,7 @@ onMounted(async () => {
             </span>
           </button>
           <p
-            v-if="!dash.ticketsOpen && !dash.overdueCount && !dash.nextAssembly"
+            v-if="!sideNotices.length && !dash.nextAssembly"
             class="hint widget-empty"
           >
             {{ t("todayEmpty") }}
@@ -344,10 +398,9 @@ onMounted(async () => {
         <LanguagePicker
           :value="localeState.locale"
           :label="t('language')"
-          up
           @change="(v: string) => setLocale(v as Locale)"
         />
-        <AccountMenu :user="me.user" up @plan="go('plan')" @logout="logout" />
+        <AccountMenu :user="me.user" @plan="go('plan')" @logout="logout" />
       </div>
     </aside>
 
@@ -372,85 +425,83 @@ onMounted(async () => {
       </div>
 
       <main class="page">
-        <Dashboard v-if="tab === 'home'" @go="go" />
+        <LoadState
+          v-if="!condosReady && tab !== 'home' && tab !== 'plan'"
+          :ready="false"
+          :loading="!condosError"
+          :error="condosError"
+          @retry="loadCondos"
+        />
+        <Dashboard
+          v-else-if="tab === 'home'"
+          :key="version"
+          @go="go"
+          @notice="openNotice"
+          @new-condo="addingCondo = true"
+        />
         <Condos
           v-else-if="tab === 'condos'"
           :condos="condos"
           :selected-id="selectedCondoId"
           @changed="loadCondos"
           @select="selectCondo"
+          @plans="seePlans"
         />
         <div v-else-if="needsCondo && !selectedCondoId" class="panel empty">
           <p>{{ t("noCondoYet") }}</p>
-          <p style="margin-top: 12px">
-            <button type="button" class="btn primary" @click="go('condos')">
+          <p class="empty-cta">
+            <button
+              type="button"
+              class="btn primary"
+              @click="addingCondo = true"
+            >
               {{ t("goCondos") }}
             </button>
           </p>
         </div>
-        <Fees v-else-if="tab === 'fees'" :condo-id="selectedCondoId" />
+        <!-- A chave por condomínio descarta filtros, rascunhos e respostas do anterior. -->
+        <Fees
+          v-else-if="tab === 'fees'"
+          :key="`fees-${selectedCondoId}-${visit}`"
+          :condo-id="selectedCondoId"
+          :start-view="entry === 'late' ? 'late' : 'month'"
+          @condos="go('condos')"
+        />
         <Assemblies
           v-else-if="tab === 'assemblies'"
+          :key="`asm-${selectedCondoId}`"
           :condo-id="selectedCondoId"
         />
-        <Tickets v-else-if="tab === 'tickets'" :condo-id="selectedCondoId" />
-        <Gate v-else-if="tab === 'gate'" :condo-id="selectedCondoId" />
-        <Accounts v-else-if="tab === 'accounts'" :condo-id="selectedCondoId" />
+        <Tickets
+          v-else-if="tab === 'tickets'"
+          :key="`tkt-${selectedCondoId}-${visit}`"
+          :start-filter="entry"
+          :condo-id="selectedCondoId"
+        />
+        <Gate
+          v-else-if="tab === 'gate'"
+          :key="`gate-${selectedCondoId}-${visit}`"
+          :start-view="entry"
+          :condo-id="selectedCondoId"
+        />
+        <Accounts
+          v-else-if="tab === 'accounts'"
+          :key="`acc-${selectedCondoId}`"
+          :condo-id="selectedCondoId"
+        />
         <Plan v-else-if="tab === 'plan'" :me="me" @changed="refreshMe" />
       </main>
     </div>
 
-    <div v-if="moreOpen" class="more-sheet">
-      <button
-        v-for="key in ['tickets', 'gate', 'accounts', 'plan']"
-        :key="key"
-        type="button"
-        @click="go(key)"
-      >
-        <component :is="ICONS[key]" :size="16" aria-hidden="true" />
-        {{ tabLabel(key) }}
-      </button>
-    </div>
-    <nav class="bottom-bar" aria-label="Habora">
-      <button
-        v-for="key in ['home', 'condos', 'fees', 'assemblies']"
-        :key="key"
-        type="button"
-        :class="{ active: tab === key }"
-        @click="go(key)"
-      >
-        <component :is="ICONS[key]" :size="17" aria-hidden="true" />
-        {{ tabLabel(key) }}
-      </button>
-      <button
-        type="button"
-        :class="{ active: moreOpen }"
-        @click="moreOpen = !moreOpen"
-      >
-        <Ellipsis :size="17" aria-hidden="true" />
-        {{ t("more") }}
-      </button>
-    </nav>
+    <BottomNav :tab="tab" @go="go" />
   </div>
 
-  <div
-    v-if="toastState.message"
-    class="toast"
-    :class="toastState.kind"
-    role="status"
-  >
-    <span>{{ toastState.message }}</span>
-    <button
-      v-if="toastState.action"
-      type="button"
-      class="toast-action"
-      @click="
-        toastState.action?.();
-        toastState.message = '';
-      "
-    >
-      {{ toastState.actionLabel }}
-    </button>
-  </div>
+  <CondoModal
+    v-if="addingCondo"
+    @close="addingCondo = false"
+    @saved="onCondoCreated"
+    @plans="seePlans"
+  />
+  <Toast />
   <Tooltip />
 </template>

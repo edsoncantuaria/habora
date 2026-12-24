@@ -48,7 +48,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
     ).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Moradores" }).click();
+  await page.getByRole("tab", { name: "Moradores" }).click();
   await page.getByRole("button", { name: "Novo morador" }).first().click();
   await page.getByLabel("Nome do morador").fill("Marina Duarte");
   await page.getByLabel("Telefone").fill("21 98888-1111");
@@ -96,6 +96,10 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await page.getByRole("button", { name: "Sim", exact: true }).first().click();
   await expect(page.getByText(/Sim: 1/)).toBeVisible();
   await page.getByRole("button", { name: "Gerar ata e encerrar" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Gerar ata e encerrar" })
+    .click();
   await expect(page.getByText(/Ata da assembleia/)).toBeVisible();
 
   await page.getByRole("button", { name: "Ocorrências" }).first().click();
@@ -107,7 +111,6 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await expect(page.getByText("Resolvida")).toBeVisible();
 
   await page.getByRole("button", { name: "Portaria" }).first().click();
-  await page.getByRole("button", { name: "Registrar", exact: true }).click();
   await page
     .getByRole("button", { name: "Registrar visitante" })
     .first()
@@ -115,7 +118,7 @@ test("fluxo completo: conta, condomínio, taxa, cobrança, assembleia, portaria 
   await page.getByLabel("Nome do visitante").fill("Carlos Entregador");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Carlos Entregador")).toBeVisible();
-  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await page.getByRole("tab", { name: "Encomendas" }).click();
   await page
     .getByRole("button", { name: "Registrar encomenda" })
     .first()
@@ -208,7 +211,7 @@ test("destrutivas pedem confirmação: excluir unidade e cancelar taxa", async (
     page.getByText("Apagar esta unidade e os moradores vinculados?"),
   ).toBeVisible();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Apagar" })
     .click();
   await expect(
@@ -234,7 +237,7 @@ test("destrutivas pedem confirmação: excluir unidade e cancelar taxa", async (
   await page.getByRole("button", { name: "Cancelar taxa" }).click();
   await expect(page.getByText("Cancelar esta taxa?")).toBeVisible();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Cancelar taxa" })
     .click();
   await expect(
